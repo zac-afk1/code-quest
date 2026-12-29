@@ -1,10 +1,11 @@
 /**
  * Code Quest — lesson engine.
  * Owns: running one lesson's data-driven steps, progress dots, Hear it,
- * quiz checking, the playground step, star scoring, saving completion,
- * and the end-of-lesson celebration.
+ * quiz checking, the playground step, the gadget step, star scoring, saving
+ * completion, and the end-of-lesson celebration.
  *
- * To create a lesson, add data in js/lessons.js. This file should not need edits.
+ * Step types: teach (art / artSvg), quiz, playground, gadget.
+ * To create a lesson, add data in js/lessons.js or js/parts/*.js.
  */
 
 import { getProfileMeta } from './config.js';
@@ -16,6 +17,7 @@ import { Speech } from './speech.js';
 import { Celebrate } from './celebrate.js';
 import { UI } from './ui.js';
 import { Playground } from './playground.js';
+import { Gadget } from './gadget.js';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const { escapeHTML, escapeAttr } = UI;
@@ -47,8 +49,10 @@ function mount(container, lessonId, options = {}) {
   let speaking = false;
   let speechToken = 0;
   let activePlayground = null;
+  let activeGadget = null;
   let quizState = new Map();
   let playgroundSolved = new Map();
+  let gadgetDone = new Map();
   const timers = new Set();
 
   const view = document.createElement('section');
@@ -186,6 +190,10 @@ function mount(container, lessonId, options = {}) {
       if (step.requireGoal === false) return true;
       return Boolean(playgroundSolved.get(index));
     }
+    if (step.type === 'gadget') {
+      if (step.requireGoal === false) return true;
+      return Boolean(gadgetDone.get(index));
+    }
     return true;
   }
 
@@ -311,9 +319,17 @@ function mount(container, lessonId, options = {}) {
       <div class="pg-mount" data-le="pg-mount"></div>`;
   }
 
+  function gadgetHTML(step) {
+    return `${stepHeadHTML(step, 'gadget', 'wrench')}
+      <p class="lesson-text">${escapeHTML(step.text || '')}</p>
+      ${hearRowHTML()}
+      <div class="gadget-mount" data-le="gadget-mount"></div>`;
+  }
+
   function stepMarkup(step, index) {
     if (step.type === 'quiz') return quizHTML(step, index);
     if (step.type === 'playground') return playgroundHTML(step);
+    if (step.type === 'gadget') return gadgetHTML(step);
     return teachHTML(step);
   }
 
@@ -324,9 +340,14 @@ function mount(container, lessonId, options = {}) {
       activePlayground.destroy();
       activePlayground = null;
     }
+    if (activeGadget) {
+      activeGadget.destroy();
+      activeGadget = null;
+    }
     speaking = false;
     const step = currentStep();
-    cardEl.className = `lesson-card lesson-card--${step.type === 'playground' ? 'playground' : 'standard'}`;
+    const cardKind = step.type === 'playground' ? 'playground' : step.type === 'gadget' ? 'gadget' : 'standard';
+    cardEl.className = `lesson-card lesson-card--${cardKind}`;
     cardEl.innerHTML = stepMarkup(step, stepIndex);
 
     // A few step types need live setup after their HTML is in the page.
@@ -347,6 +368,28 @@ function mount(container, lessonId, options = {}) {
           },
           onSolved: () => {
             playgroundSolved.set(stepIndex, true);
+            updateDock();
+          },
+        });
+      }
+    }
+
+    // Gadget steps mount the gadget builder and unlock Next when its goal is met.
+    if (step.type === 'gadget') {
+      const gConfig = step.gadget || {};
+      const gId = typeof gConfig.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(gConfig.id) ? gConfig.id : 'gadget';
+      const requireGoal = step.requireGoal !== false;
+      if (!gadgetDone.has(stepIndex)) gadgetDone.set(stepIndex, !requireGoal);
+      const mountEl = cardEl.querySelector('[data-le="gadget-mount"]');
+      if (mountEl) {
+        activeGadget = Gadget.mount(mountEl, {
+          ...gConfig,
+          id: gId,
+          profileId,
+          goal: requireGoal ? gConfig.goal : null,
+        }, {
+          onChange: (info) => {
+            gadgetDone.set(stepIndex, requireGoal ? Boolean(info.met) : true);
             updateDock();
           },
         });
@@ -434,6 +477,10 @@ function mount(container, lessonId, options = {}) {
       activePlayground.destroy();
       activePlayground = null;
     }
+    if (activeGadget) {
+      activeGadget.destroy();
+      activeGadget = null;
+    }
 
     let stars = 1;
     if (hasPerfectQuiz()) stars += 1;
@@ -513,6 +560,7 @@ function mount(container, lessonId, options = {}) {
     finished = false;
     quizState = new Map();
     playgroundSolved = new Map();
+    gadgetDone = new Map();
     stepIndex = 0;
     Sound.play('pop');
     renderAll({ scrollTop: true, animate: true });
@@ -584,6 +632,10 @@ function mount(container, lessonId, options = {}) {
       if (activePlayground) {
         activePlayground.destroy();
         activePlayground = null;
+      }
+      if (activeGadget) {
+        activeGadget.destroy();
+        activeGadget = null;
       }
       view.removeEventListener('click', onClick);
       view.removeEventListener('keydown', onKeydown);

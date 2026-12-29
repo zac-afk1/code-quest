@@ -14,6 +14,17 @@
  * Stars: up to maxStars (default 3): finish + perfect quiz + solve playground.
  */
 
+import * as part1 from './parts/world1.js';
+import * as part2 from './parts/world2.js';
+import * as part3 from './parts/world3.js';
+import * as part4 from './parts/world4.js';
+
+/* Extra lesson content lives in js/parts/*.js so several chats can work at
+   the same time without editing this file. A part file exports `lessons`
+   (same shape as below). A part lesson whose id matches a lesson
+   below replaces it. */
+const PARTS = [part1, part2, part3, part4];
+
 export const WORLDS = [
   {
     id: 'first-steps',
@@ -49,7 +60,7 @@ export const WORLDS = [
   },
 ];
 
-export const LESSONS = [
+const BASE_LESSONS = [
   {
     id: 'what-is-code',
     worldId: 'first-steps',
@@ -199,6 +210,28 @@ export const LESSONS = [
     maxStars: 3,
   },
 ];
+
+/* Visible lesson list: base lessons in their order, then lessons a part file
+   adds, grouped by world. */
+export const LESSONS = (() => {
+  const byId = new Map(BASE_LESSONS.map((lesson) => [lesson.id, lesson]));
+  const extra = [];
+  for (const part of PARTS) {
+    for (const lesson of (part && part.lessons) || []) {
+      if (!lesson || typeof lesson.id !== 'string') continue;
+      if (byId.has(lesson.id)) byId.set(lesson.id, lesson);
+      else extra.push(lesson);
+    }
+  }
+  const out = [];
+  for (const world of WORLDS) {
+    for (const lesson of BASE_LESSONS) if (lesson.worldId === world.id) out.push(byId.get(lesson.id));
+    for (const lesson of extra) if (lesson.worldId === world.id) out.push(lesson);
+  }
+  for (const lesson of byId.values()) if (!out.includes(lesson)) out.push(lesson);
+  for (const lesson of extra) if (!out.includes(lesson)) out.push(lesson);
+  return out;
+})();
 
 export function getWorld(id) {
   return WORLDS.find((world) => world.id === id) || null;

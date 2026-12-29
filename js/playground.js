@@ -786,6 +786,7 @@ function mount(container, config = {}, options = {}) {
   async function handleTap() {
     if (destroyed || !isListening || isRunning || !tapActions.length) return;
     const token = runToken;
+    const hadTapFocus = document.activeElement === tapBtn;
     isRunning = true;
     tapCount += 1;
     updateControls();
@@ -824,6 +825,10 @@ function mount(container, config = {}, options = {}) {
     Sound.play('tap');
     setStatus(`Bolt followed your tap! Tap the button again. (${tapCount} of ${cfg.maxTaps})`, 'run');
     updateControls();
+    // Disabling the focused tap button drops focus, so put it back for keyboard players.
+    if (hadTapFocus && tapBtn && !destroyed) {
+      try { tapBtn.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
+    }
   }
 
   /* ---------------- Events ---------------- */

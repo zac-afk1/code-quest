@@ -261,7 +261,7 @@ function mount(container, lessonId, options = {}) {
 
   function teachHTML(step) {
     return `${stepHeadHTML(step, 'teach', 'bulb')}
-      ${step.art ? `<div class="step-art">${Art.scene(step.art)}</div>` : ''}
+      ${step.artSvg ? `<div class="step-art">${step.artSvg}</div>` : step.art ? `<div class="step-art">${Art.scene(step.art)}</div>` : ''}
       ${step.artCaption ? `<p class="art-caption">${escapeHTML(step.artCaption)}</p>` : ''}
       <p class="lesson-text">${escapeHTML(step.text || '')}</p>
       ${hearRowHTML()}`;

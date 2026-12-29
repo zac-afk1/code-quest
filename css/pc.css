@@ -1,1 +1,1702 @@
-/* Code Quest: PC layout. Added by the PC swarm piece. */
+/* ==========================================================================
+   Code Quest — PC layout (css/pc.css)
+   Desktop and tablet rules only. Every rule lives inside a media query, so
+   the phone layout at 390 px stays exactly as it is.
+   Breakpoints: 700 px (tablet) · 1024 px (small desktop) · 1280 px (desktop)
+   Hover effects sit in a (hover: hover) query so touch screens stay calm.
+   ========================================================================== */
+
+/* ==========================================================================
+   TABLET — 700 px and up
+   ========================================================================== */
+
+@media (min-width: 700px) {
+  :root {
+    --dock-height: 94px;
+  }
+
+  /* ---------- Keyboard focus ---------- */
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
+
+  .btn:focus-visible,
+  .icon-btn:focus-visible,
+  .profile-card:focus-visible,
+  .profile-chip:focus-visible,
+  .grownup-link:focus-visible,
+  .stop:focus-visible,
+  .quiz-choice:focus-visible,
+  .hear-btn:focus-visible,
+  .pg-palette-btn:focus-visible {
+    outline: 4px solid var(--focus);
+    outline-offset: 4px;
+  }
+
+  .gate-input:focus-visible,
+  .voice-select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(20, 93, 160, 0.16);
+  }
+
+  /* ---------- Home ---------- */
+
+  .home-topbar {
+    padding: calc(16px + var(--safe-top)) max(20px, calc(50% - 366px)) 6px;
+  }
+
+  .top-pill {
+    padding: 8px 14px;
+    font-size: 0.92rem;
+  }
+
+  .top-pill .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .grownup-link {
+    min-height: 48px;
+    padding: 9px 16px;
+    font-size: 0.92rem;
+  }
+
+  .home-main {
+    max-width: 760px;
+    padding: 6px 20px 0;
+  }
+
+  .home-logo {
+    margin-top: 8px;
+  }
+
+  .logo {
+    font-size: clamp(4.2rem, 9vw, 5.6rem);
+  }
+
+  .logo-spark .icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .logo-spark--two .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .logo-spark--one {
+    top: -8px;
+    left: 16%;
+  }
+
+  .logo-spark--two {
+    top: 32px;
+    right: 17%;
+  }
+
+  .tagline {
+    margin-top: 16px;
+    padding: 8px 18px;
+    font-size: 1.08rem;
+  }
+
+  .home-hero {
+    min-height: 200px;
+    margin-top: 10px;
+  }
+
+  .hero-mascot {
+    width: 190px;
+  }
+
+  .hero-bubble {
+    max-width: 270px;
+    margin-bottom: 52px;
+    padding: 14px 18px 15px;
+    border-radius: 24px;
+  }
+
+  .hero-bubble__hi {
+    font-size: 1.35rem;
+  }
+
+  .hero-bubble__text {
+    font-size: 1rem;
+  }
+
+  .profiles {
+    margin-top: 10px;
+  }
+
+  .profiles-title {
+    margin-bottom: 14px;
+    font-size: 1.5rem;
+  }
+
+  .profile-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .profile-card {
+    gap: 14px;
+    min-height: 118px;
+    padding: 16px 18px;
+  }
+
+  .profile-avatar {
+    width: 82px;
+    height: 82px;
+  }
+
+  .profile-name {
+    font-size: 1.7rem;
+  }
+
+  .profile-tag {
+    font-size: 0.95rem;
+  }
+
+  .profile-quests {
+    font-size: 0.88rem;
+  }
+
+  .profile-go {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sky-hills {
+    height: 200px;
+  }
+
+  .home-view {
+    padding-bottom: 190px;
+  }
+
+  /* ---------- Quest map ---------- */
+
+  .map-topbar {
+    padding: calc(16px + var(--safe-top)) max(20px, calc(50% - 366px)) 8px;
+  }
+
+  .profile-chip {
+    min-height: 50px;
+    padding: 4px 14px 4px 5px;
+    font-size: 1.06rem;
+  }
+
+  .profile-chip-avatar {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .map-main {
+    max-width: 760px;
+    padding: 10px 20px 0;
+  }
+
+  .map-head {
+    padding: 4px 2px 18px;
+  }
+
+  .map-title {
+    font-size: 2.9rem;
+  }
+
+  .map-progress-card {
+    max-width: 460px;
+    padding: 14px 16px 15px;
+  }
+
+  .map-progress-text {
+    font-size: 1rem;
+  }
+
+  .worlds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  .world-card {
+    padding: 18px 16px 22px;
+  }
+
+  .world-title {
+    font-size: 1.5rem;
+  }
+
+  .world-tagline {
+    font-size: 0.9rem;
+  }
+
+  .trail {
+    gap: 16px;
+  }
+
+  .stop-node {
+    flex-basis: 66px;
+    width: 66px;
+    height: 66px;
+  }
+
+  .stop-node .icon {
+    width: 31px;
+    height: 31px;
+  }
+
+  .stop-title {
+    font-size: 1.18rem;
+  }
+
+  .stop-blurb {
+    font-size: 0.86rem;
+  }
+
+  .map-footer {
+    margin-top: 26px;
+    padding: 16px 18px;
+  }
+
+  .map-footer-mascot {
+    flex-basis: 78px;
+    width: 78px;
+  }
+
+  /* ---------- Lesson player ---------- */
+
+  .lesson-topbar {
+    padding: calc(12px + var(--safe-top)) max(20px, calc(50% - 340px)) 10px;
+  }
+
+  .lesson-exit {
+    width: 46px;
+    height: 46px;
+  }
+
+  .lesson-top-spacer {
+    flex-basis: 46px;
+    width: 46px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .dot--current {
+    width: 30px;
+  }
+
+  .lesson-step-label {
+    font-size: 0.86rem;
+  }
+
+  .lesson-main {
+    max-width: 680px;
+    padding: 26px 20px 0;
+  }
+
+  .lesson-card {
+    padding: 28px 30px 30px;
+    border-radius: 32px;
+  }
+
+  .step-title {
+    font-size: 2.15rem;
+  }
+
+  .step-art {
+    margin-bottom: 8px;
+    border-radius: 24px;
+  }
+
+  .art-caption {
+    margin: 8px 0 12px;
+    font-size: 0.9rem;
+  }
+
+  .lesson-text {
+    font-size: 1.22rem;
+    line-height: 1.55;
+  }
+
+  .lesson-text--question {
+    font-size: 1.45rem;
+  }
+
+  .hear-btn {
+    min-height: 50px;
+    padding: 10px 18px 10px 14px;
+    font-size: 1rem;
+  }
+
+  .hear-note {
+    font-size: 0.9rem;
+  }
+
+  .quiz-choices {
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .quiz-choice {
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border-radius: 20px;
+    font-size: 1.06rem;
+  }
+
+  .choice-letter {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+
+  .choice-icon {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+  }
+
+  .choice-icon .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .quiz-feedback {
+    padding: 14px 16px;
+    font-size: 1.02rem;
+  }
+
+  .lesson-dock {
+    justify-content: space-between;
+    gap: 14px;
+    max-width: 680px;
+    padding: 12px 20px calc(14px + var(--safe-bottom));
+    border: 2.5px solid rgba(34, 48, 79, 0.12);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .btn--dock-back {
+    min-width: 150px;
+    min-height: 56px;
+    font-size: 1rem;
+  }
+
+  .btn--next {
+    flex: 0 1 340px;
+    min-height: 58px;
+    font-size: 1.22rem;
+  }
+
+  /* Playground steps get a wider card so the pad and the blocks have room. */
+  .lesson-main:has(.lesson-card--playground) {
+    max-width: 760px;
+  }
+
+  .lesson-view:has(.lesson-card--playground) .lesson-dock {
+    max-width: 760px;
+  }
+
+  .lesson-card--playground .pg-mount {
+    margin-top: 18px;
+  }
+
+  /* ---------- Celebration ---------- */
+
+  .lesson-celebration {
+    padding: 28px 20px calc(28px + var(--safe-bottom));
+  }
+
+  .celebrate-card {
+    max-width: 470px;
+    padding: 28px 30px 26px;
+    border-radius: 34px;
+  }
+
+  .celebrate-mascot {
+    width: 162px;
+  }
+
+  .celebrate-title {
+    font-size: 2.35rem;
+  }
+
+  .celebrate-text {
+    max-width: 360px;
+    font-size: 1.04rem;
+  }
+
+  .celebrate-stars {
+    min-height: 76px;
+    gap: 14px;
+  }
+
+  .celebrate-star {
+    width: 66px;
+    height: 66px;
+  }
+
+  .celebrate-star .icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .celebrate-note {
+    font-size: 0.98rem;
+  }
+
+  .celebrate-actions {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .celebrate-actions .btn {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 210px;
+    min-height: 54px;
+  }
+
+  /* ---------- Modals and toast ---------- */
+
+  .modal-card {
+    max-width: 470px;
+    padding: 28px 26px 26px;
+    border-radius: 32px;
+  }
+
+  .modal-x {
+    top: 14px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .modal-title {
+    font-size: 1.9rem;
+  }
+
+  .modal-content {
+    font-size: 1rem;
+  }
+
+  .modal-actions {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .modal-actions .btn {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 220px;
+  }
+
+  .soon-art {
+    max-width: 280px;
+    height: 140px;
+  }
+
+  .soon-badge {
+    top: 14px;
+    left: 22px;
+    width: 88px;
+    height: 88px;
+    border-radius: 26px;
+  }
+
+  .soon-badge .icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .soon-mascot {
+    right: 28px;
+    width: 124px;
+  }
+
+  .soon-text {
+    font-size: 1rem;
+  }
+
+  .soon-note {
+    font-size: 0.92rem;
+  }
+
+  .toast-root {
+    bottom: calc(28px + var(--safe-bottom));
+  }
+
+  .toast {
+    padding: 12px 20px;
+    font-size: 0.96rem;
+  }
+
+  /* ---------- Playground (stacked, bigger and friendlier on tablets) ---------- */
+
+  .pg {
+    gap: 12px;
+  }
+
+  .pg-title {
+    font-size: 1.08rem;
+  }
+
+  .pg-stage {
+    max-width: 420px;
+    padding: 11px;
+  }
+
+  .pg-status {
+    font-size: 1rem;
+  }
+
+  .pg-hint {
+    padding: 9px 12px;
+    font-size: 0.92rem;
+  }
+
+  .pg-run,
+  .pg-reset {
+    min-height: 56px;
+  }
+
+  .pg-palette {
+    gap: 9px;
+  }
+
+  .pg-palette-btn {
+    gap: 5px;
+    min-height: 74px;
+    padding: 12px 6px 8px;
+    font-size: 0.8rem;
+  }
+
+  .pg-palette-btn .icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .pg-label {
+    font-size: 0.8rem;
+  }
+
+  .pg-target-pill {
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
+  .pg-clear {
+    min-height: 38px;
+    font-size: 0.8rem;
+  }
+
+  .pg-program {
+    min-height: 110px;
+    padding: 11px;
+  }
+
+  .pg-empty {
+    min-height: 70px;
+    font-size: 0.94rem;
+  }
+
+  .pg-block {
+    padding: 8px 9px 8px 11px;
+  }
+
+  .pg-block-text {
+    font-size: 1.02rem;
+  }
+
+  .pg-add-here {
+    min-height: 40px;
+    font-size: 0.82rem;
+  }
+
+  /* ---------- Grown-up corner ---------- */
+
+  .grownups-body {
+    background: linear-gradient(180deg, #52b9fb 0px, #9bdcff 240px, #f4f5e9 240px, #f4f5e9 100%) no-repeat;
+    background-attachment: fixed;
+  }
+
+  .grownups-topbar {
+    max-width: 1000px;
+    padding: calc(16px + var(--safe-top)) 24px 10px;
+  }
+
+  .gate-main {
+    padding: 78px 24px calc(44px + var(--safe-bottom));
+  }
+
+  .gate-card {
+    max-width: 600px;
+    padding: 34px 36px 30px;
+    border-radius: 32px;
+  }
+
+  .gate-mascot {
+    top: -58px;
+    right: 30px;
+    width: 118px;
+  }
+
+  .gate-title {
+    font-size: 2.35rem;
+  }
+
+  .gate-text {
+    max-width: 470px;
+    margin: 10px 0 18px;
+    font-size: 1.02rem;
+  }
+
+  .gate-form {
+    padding: 18px;
+  }
+
+  .gate-label {
+    font-size: 1.14rem;
+  }
+
+  .gate-input {
+    min-height: 54px;
+    font-size: 1.1rem;
+  }
+
+  .gate-submit {
+    min-height: 54px;
+  }
+
+  .gate-note {
+    font-size: 0.9rem;
+  }
+
+  .grownups-main {
+    max-width: 1080px;
+    padding: 10px 24px 0;
+  }
+
+  .grownups-head {
+    gap: 20px;
+    margin: 8px 4px 20px;
+  }
+
+  .grownups-title {
+    font-size: 3rem;
+  }
+
+  .grownups-sub {
+    max-width: 620px;
+    margin-top: 10px;
+    font-size: 1.04rem;
+  }
+
+  .grownups-mascot {
+    flex-basis: 110px;
+    width: 110px;
+    margin-bottom: -20px;
+  }
+
+  .panel-card {
+    padding: 24px 28px;
+    border-radius: 28px;
+  }
+
+  .settings-card {
+    max-width: 860px;
+  }
+
+  .panel-card-head {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .panel-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .panel-icon .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .panel-card h2 {
+    font-size: 1.55rem;
+  }
+
+  .setting-row {
+    padding: 6px 2px;
+  }
+
+  .setting-label {
+    font-size: 1.1rem;
+  }
+
+  .setting-help {
+    font-size: 0.92rem;
+  }
+
+  .setting-divider {
+    margin: 16px 0;
+  }
+
+  .voice-select,
+  .voice-test {
+    min-height: 50px;
+  }
+
+  .panel-section {
+    margin-top: 28px;
+  }
+
+  .panel-section-head {
+    margin: 0 4px 14px;
+  }
+
+  .panel-section-head h2 {
+    font-size: 1.7rem;
+  }
+
+  .panel-section-head p {
+    font-size: 0.94rem;
+  }
+
+  .panel-progress-grid {
+    gap: 18px;
+    align-items: start;
+  }
+
+  .child-card {
+    padding: 20px 20px 18px;
+    border-radius: 26px;
+  }
+
+  .child-avatar {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
+  }
+
+  .child-title-wrap h3 {
+    font-size: 1.7rem;
+  }
+
+  .child-title-wrap p {
+    font-size: 0.92rem;
+  }
+
+  .child-stats {
+    gap: 10px;
+    margin: 14px 0 12px;
+  }
+
+  .child-stat {
+    padding: 10px 12px;
+  }
+
+  .child-lessons {
+    gap: 8px;
+  }
+
+  .child-lesson {
+    gap: 10px;
+    padding: 9px 10px;
+  }
+
+  .lesson-row-title {
+    font-size: 0.98rem;
+  }
+
+  .lesson-row-meta {
+    font-size: 0.78rem;
+  }
+
+  .row-state--soon,
+  .row-state--ready {
+    padding: 4px 10px;
+    font-size: 0.76rem;
+  }
+
+  .panel-footnote {
+    margin-top: 24px;
+    font-size: 0.86rem;
+  }
+}
+
+/* ==========================================================================
+   SMALL DESKTOP — 1024 px and up
+   ========================================================================== */
+
+@media (min-width: 1024px) {
+  /* ---------- Home: two-column hero, wide scenery ---------- */
+
+  .home-topbar {
+    padding: calc(18px + var(--safe-top)) max(24px, calc(50% - 486px)) 6px;
+  }
+
+  .home-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      "logo hero"
+      "profiles profiles";
+    align-items: center;
+    column-gap: 36px;
+    row-gap: 34px;
+    max-width: 1000px;
+    padding: 18px 24px 0;
+  }
+
+  .home-logo {
+    grid-area: logo;
+    margin-top: 0;
+    text-align: left;
+  }
+
+  .logo {
+    justify-content: flex-start;
+    font-size: clamp(4.6rem, 7vw, 5.8rem);
+  }
+
+  .logo-spark--one {
+    top: -12px;
+    left: 1%;
+  }
+
+  .logo-spark--two {
+    top: 42px;
+    right: auto;
+    left: 73%;
+  }
+
+  .tagline {
+    margin-top: 18px;
+  }
+
+  .home-hero {
+    grid-area: hero;
+    justify-content: center;
+    min-height: 220px;
+    margin-top: 0;
+  }
+
+  .hero-mascot {
+    width: 210px;
+  }
+
+  .hero-bubble {
+    max-width: 290px;
+    margin-bottom: 56px;
+  }
+
+  .hero-bubble__hi {
+    font-size: 1.45rem;
+  }
+
+  .hero-bubble__text {
+    font-size: 1.02rem;
+  }
+
+  .profiles {
+    grid-area: profiles;
+    margin-top: 0;
+  }
+
+  .profiles-title {
+    margin-bottom: 16px;
+    text-align: left;
+    font-size: 1.6rem;
+  }
+
+  .profile-list {
+    gap: 22px;
+  }
+
+  .profile-card {
+    min-height: 130px;
+    padding: 18px 22px;
+  }
+
+  .profile-avatar {
+    width: 92px;
+    height: 92px;
+  }
+
+  .profile-name {
+    font-size: 1.9rem;
+  }
+
+  .profile-tag {
+    font-size: 1rem;
+  }
+
+  .profile-go {
+    width: 48px;
+    height: 48px;
+  }
+
+  .profile-go .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .home-view {
+    padding-bottom: 200px;
+  }
+
+  .sky-hills {
+    height: 260px;
+  }
+
+  .home-sun {
+    top: 46px;
+    right: clamp(36px, 6vw, 120px);
+    width: 150px;
+  }
+
+  .sky-cloud--a {
+    top: 168px;
+    left: clamp(8px, 3vw, 70px);
+    width: 200px;
+  }
+
+  .sky-cloud--b {
+    top: 44px;
+    left: clamp(20px, 9vw, 160px);
+    width: 140px;
+  }
+
+  .sky-cloud--c {
+    top: 280px;
+    right: clamp(14px, 3vw, 60px);
+    width: 180px;
+  }
+
+  /* ---------- Quest map: wider head, 2 x 2 world grid ---------- */
+
+  .map-view {
+    background: linear-gradient(180deg, #52b9fb 0px, #8fd9ff 210px, #c6efff 330px, #f4f5e9 330px, #f4f5e9 100%);
+  }
+
+  .map-scenery {
+    height: 340px;
+  }
+
+  .map-sun {
+    top: 34px;
+    right: clamp(36px, 9vw, 160px);
+    width: 124px;
+  }
+
+  .map-cloud--a {
+    top: 120px;
+    left: clamp(0px, 6vw, 120px);
+    width: 170px;
+  }
+
+  .map-cloud--b {
+    top: 36px;
+    left: clamp(24px, 16vw, 260px);
+    width: 112px;
+  }
+
+  .map-topbar {
+    padding: calc(16px + var(--safe-top)) max(24px, calc(50% - 526px)) 8px;
+  }
+
+  .map-main {
+    max-width: 1100px;
+    padding: 12px 24px 0;
+  }
+
+  .map-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+    grid-template-areas:
+      "eyebrow progress"
+      "title progress";
+    align-items: center;
+    column-gap: 32px;
+    row-gap: 8px;
+    padding: 6px 2px 24px;
+  }
+
+  .map-head .eyebrow {
+    grid-area: eyebrow;
+    justify-self: start;
+  }
+
+  .map-title {
+    grid-area: title;
+    margin: 0;
+    font-size: 3.4rem;
+  }
+
+  .map-progress-card {
+    grid-area: progress;
+    width: 100%;
+    max-width: none;
+    padding: 16px 18px 17px;
+  }
+
+  .worlds {
+    gap: 24px;
+  }
+
+  .world-card {
+    padding: 22px 20px 26px;
+  }
+
+  .world-title {
+    font-size: 1.62rem;
+  }
+
+  .trail {
+    gap: 18px;
+  }
+
+  .stop-node {
+    flex-basis: 68px;
+    width: 68px;
+    height: 68px;
+  }
+
+  .stop-title {
+    font-size: 1.24rem;
+  }
+
+  .stop-blurb {
+    font-size: 0.88rem;
+  }
+
+  .map-footer {
+    max-width: 660px;
+    margin: 28px auto 0;
+    padding: 18px 20px;
+  }
+
+  .map-footer-mascot {
+    flex-basis: 84px;
+    width: 84px;
+  }
+
+  /* ---------- Lesson player: reading column + wider playground card ---------- */
+
+  .lesson-topbar {
+    padding: calc(12px + var(--safe-top)) max(24px, calc(50% - 350px)) 10px;
+  }
+
+  .lesson-main {
+    max-width: 700px;
+    padding: 34px 20px 0;
+  }
+
+  .lesson-card {
+    padding: 32px 36px 34px;
+  }
+
+  .step-title {
+    font-size: 2.3rem;
+  }
+
+  .lesson-text {
+    font-size: 1.26rem;
+  }
+
+  .lesson-dock {
+    max-width: 700px;
+  }
+
+  .lesson-main:has(.lesson-card--playground) {
+    max-width: 1020px;
+  }
+
+  .lesson-view:has(.lesson-card--playground) .lesson-dock {
+    max-width: 1020px;
+  }
+
+  .lesson-view:has(.lesson-card--playground) .lesson-topbar {
+    padding-left: max(24px, calc(50% - 486px));
+    padding-right: max(24px, calc(50% - 486px));
+  }
+
+  .lesson-card--playground .step-head,
+  .lesson-card--playground > .lesson-text,
+  .lesson-card--playground > .hear-row {
+    max-width: 760px;
+  }
+
+  /* Playground: Bolt's grid on the left, block palette and program on the right. */
+  .pg {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "head head"
+      "stage palette"
+      "stage program"
+      "status program"
+      "hint program"
+      "runrow program";
+    align-items: start;
+    gap: 12px 24px;
+  }
+
+  .pg-head {
+    grid-area: head;
+  }
+
+  .pg-stage {
+    grid-area: stage;
+    max-width: none;
+    border-radius: 26px;
+  }
+
+  .pg-status {
+    grid-area: status;
+  }
+
+  .pg-hint {
+    grid-area: hint;
+  }
+
+  .pg-runrow {
+    grid-area: runrow;
+    align-self: end;
+  }
+
+  .pg-palette-wrap {
+    grid-area: palette;
+    min-width: 0;
+  }
+
+  .pg-program-wrap {
+    grid-area: program;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-width: 0;
+  }
+
+  .pg-program {
+    flex: 1 1 auto;
+    min-height: 160px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .celebrate-card {
+    max-width: 490px;
+  }
+
+  /* ---------- Grown-up corner ---------- */
+
+  .grownups-body {
+    background: linear-gradient(180deg, #52b9fb 0px, #9bdcff 270px, #f4f5e9 270px, #f4f5e9 100%) no-repeat;
+    background-attachment: fixed;
+  }
+
+  .grownups-topbar {
+    max-width: 1140px;
+  }
+
+  .gate-main {
+    padding-top: 104px;
+  }
+
+  .gate-card {
+    max-width: 640px;
+    padding: 40px 44px 34px;
+  }
+
+  .gate-mascot {
+    top: -64px;
+    right: 40px;
+    width: 128px;
+  }
+
+  .gate-title {
+    font-size: 2.6rem;
+  }
+
+  .grownups-main {
+    max-width: 1140px;
+  }
+
+  .grownups-title {
+    font-size: 3.2rem;
+  }
+
+  .grownups-head {
+    margin: 12px 4px 24px;
+  }
+
+  .settings-card {
+    max-width: 880px;
+  }
+
+  .panel-progress-grid {
+    gap: 24px;
+  }
+
+  .panel-card {
+    padding: 28px 32px;
+  }
+}
+
+/* ==========================================================================
+   DESKTOP — 1280 px and up
+   ========================================================================== */
+
+@media (min-width: 1280px) {
+  /* ---------- Home ---------- */
+
+  .home-topbar {
+    padding: calc(20px + var(--safe-top)) max(28px, calc(50% - 546px)) 8px;
+  }
+
+  .home-main {
+    column-gap: 48px;
+    row-gap: 42px;
+    max-width: 1120px;
+    padding: 26px 28px 0;
+  }
+
+  .logo {
+    font-size: clamp(5rem, 6vw, 6.4rem);
+  }
+
+  .logo-spark--one {
+    top: -16px;
+    left: 0;
+  }
+
+  .logo-spark--two {
+    top: 52px;
+    left: 72%;
+  }
+
+  .tagline {
+    margin-top: 22px;
+    padding: 9px 22px;
+    font-size: 1.18rem;
+  }
+
+  .home-hero {
+    min-height: 260px;
+  }
+
+  .hero-mascot {
+    width: 240px;
+  }
+
+  .hero-bubble {
+    max-width: 330px;
+    margin-bottom: 64px;
+    padding: 16px 20px 17px;
+  }
+
+  .hero-bubble__hi {
+    font-size: 1.6rem;
+  }
+
+  .hero-bubble__text {
+    font-size: 1.1rem;
+  }
+
+  .profiles-title {
+    margin-bottom: 18px;
+    font-size: 1.7rem;
+  }
+
+  .profile-list {
+    gap: 28px;
+  }
+
+  .profile-card {
+    gap: 18px;
+    min-height: 150px;
+    padding: 22px 26px;
+    border-radius: 26px;
+  }
+
+  .profile-avatar {
+    width: 106px;
+    height: 106px;
+  }
+
+  .profile-name {
+    font-size: 2.15rem;
+  }
+
+  .profile-tag {
+    font-size: 1.05rem;
+  }
+
+  .profile-last {
+    padding: 3px 9px;
+    font-size: 0.7rem;
+  }
+
+  .profile-star-pill {
+    padding: 3px 11px 3px 7px;
+    font-size: 0.95rem;
+  }
+
+  .profile-star-pill .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .profile-quests {
+    font-size: 0.95rem;
+  }
+
+  .profile-go {
+    width: 54px;
+    height: 54px;
+  }
+
+  .profile-go .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .home-view {
+    padding-bottom: 230px;
+  }
+
+  .sky-hills {
+    height: 310px;
+  }
+
+  .home-sun {
+    top: 56px;
+    width: 176px;
+  }
+
+  .sky-cloud--a {
+    top: 200px;
+    width: 240px;
+  }
+
+  .sky-cloud--b {
+    top: 52px;
+    width: 160px;
+  }
+
+  .sky-cloud--c {
+    top: 330px;
+    width: 210px;
+  }
+
+  /* ---------- Quest map ---------- */
+
+  .map-topbar {
+    padding: calc(16px + var(--safe-top)) max(28px, calc(50% - 566px)) 8px;
+  }
+
+  .map-main {
+    max-width: 1180px;
+    padding: 16px 28px 0;
+  }
+
+  .map-head {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    padding-bottom: 28px;
+  }
+
+  .map-title {
+    font-size: 3.7rem;
+  }
+
+  .worlds {
+    gap: 30px;
+  }
+
+  .world-card {
+    padding: 26px 24px 30px;
+    border-radius: 30px;
+  }
+
+  .world-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+  }
+
+  .world-icon .icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .world-title {
+    font-size: 1.72rem;
+  }
+
+  .world-tagline {
+    font-size: 0.94rem;
+  }
+
+  .trail {
+    gap: 20px;
+  }
+
+  .stop-node {
+    flex-basis: 72px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .stop-card {
+    padding: 12px 14px;
+  }
+
+  .stop-title {
+    font-size: 1.3rem;
+  }
+
+  .stop-blurb {
+    font-size: 0.92rem;
+  }
+
+  .map-footer {
+    max-width: 720px;
+    margin-top: 34px;
+  }
+
+  /* ---------- Lesson player ---------- */
+
+  .lesson-topbar {
+    padding: calc(14px + var(--safe-top)) max(28px, calc(50% - 360px)) 12px;
+  }
+
+  .lesson-main {
+    max-width: 720px;
+    padding-top: 42px;
+  }
+
+  .lesson-card {
+    padding: 36px 40px 38px;
+  }
+
+  .step-title {
+    font-size: 2.45rem;
+  }
+
+  .lesson-dock {
+    max-width: 720px;
+  }
+
+  .lesson-main:has(.lesson-card--playground) {
+    max-width: 1080px;
+  }
+
+  .lesson-view:has(.lesson-card--playground) .lesson-dock {
+    max-width: 1080px;
+  }
+
+  .lesson-view:has(.lesson-card--playground) .lesson-topbar {
+    padding-left: max(28px, calc(50% - 516px));
+    padding-right: max(28px, calc(50% - 516px));
+  }
+
+  .celebrate-card {
+    max-width: 520px;
+    padding: 32px 34px 28px;
+  }
+
+  .celebrate-mascot {
+    width: 180px;
+  }
+
+  .celebrate-title {
+    font-size: 2.6rem;
+  }
+
+  .celebrate-stars {
+    min-height: 84px;
+  }
+
+  .celebrate-star {
+    width: 72px;
+    height: 72px;
+  }
+
+  .celebrate-star .icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  /* ---------- Modals ---------- */
+
+  .modal-card {
+    max-width: 500px;
+    padding: 32px 30px 28px;
+  }
+
+  .modal-title {
+    font-size: 2.05rem;
+  }
+
+  /* ---------- Grown-up corner ---------- */
+
+  .grownups-topbar {
+    max-width: 1180px;
+  }
+
+  .gate-main {
+    padding-top: 120px;
+  }
+
+  .gate-card {
+    max-width: 680px;
+    padding: 44px 48px 38px;
+  }
+
+  .gate-title {
+    font-size: 2.8rem;
+  }
+
+  .grownups-main {
+    max-width: 1180px;
+  }
+
+  .grownups-title {
+    font-size: 3.4rem;
+  }
+
+  .panel-progress-grid {
+    gap: 28px;
+  }
+
+  .child-card {
+    padding: 24px 24px 22px;
+  }
+}
+
+/* ==========================================================================
+   HOVER — pointer devices only (mouse / trackpad)
+   ========================================================================== */
+
+@media (hover: hover) and (min-width: 700px) {
+  .btn:hover:not(:disabled):not(:active) {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+
+  .icon-btn:hover {
+    background: #f4faff;
+    transform: translateY(-2px);
+  }
+
+  .icon-btn:hover:active {
+    transform: translateY(3px);
+  }
+
+  .profile-card:hover:not(:active) {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 0 rgba(34, 48, 79, 0.24), 0 18px 30px rgba(34, 48, 79, 0.16);
+  }
+
+  .profile-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .stop:hover:not(:active) .stop-node {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 rgba(34, 48, 79, 0.24);
+  }
+
+  .stop:hover:not(:active) .stop-card {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 rgba(34, 48, 79, 0.18);
+  }
+
+  .stop--ready:hover:not(:active) .stop-card {
+    box-shadow: 0 7px 0 var(--wc-accent);
+  }
+
+  .quiz-choice:hover:not(:disabled):not([aria-disabled="true"]):not(:active) {
+    background: #f4faff;
+    box-shadow: 0 6px 0 rgba(34, 48, 79, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .hear-btn:hover:not(:active) {
+    background: #d6edff;
+  }
+
+  .pg-palette-btn:hover:not(:disabled):not(:active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 rgba(34, 48, 79, 0.2);
+    filter: brightness(1.02);
+  }
+
+  .pg-clear:hover:not(:disabled),
+  .pg-block-x:hover,
+  .pg-step-btn:hover:not(:disabled) {
+    border-color: var(--ink);
+    background: #ffffff;
+    color: var(--ink);
+  }
+
+  .pg-reset:hover:not(:active),
+  .btn--dock-back:hover:not(:active) {
+    background: #f4faff;
+  }
+
+  .child-card:hover {
+    box-shadow: 0 8px 0 rgba(34, 48, 79, 0.16), 0 16px 28px rgba(34, 48, 79, 0.12);
+  }
+
+  .btn--danger-ghost:hover:not(:disabled):not(:active) {
+    background: #ffecec;
+  }
+
+  .switch:hover {
+    filter: brightness(0.97);
+  }
+
+  .modal-x:hover {
+    background: #f4faff;
+  }
+}
+
+/* ==========================================================================
+   REDUCED MOTION — no hover movement for people who ask for less motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover,
+  .icon-btn:hover,
+  .profile-card:hover,
+  .profile-chip:hover,
+  .quiz-choice:hover,
+  .pg-palette-btn:hover,
+  .stop:hover .stop-node,
+  .stop:hover .stop-card,
+  .stop:hover:not(:active) .stop-node,
+  .stop:hover:not(:active) .stop-card {
+    transform: none;
+  }
+}

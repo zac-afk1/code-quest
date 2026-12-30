@@ -23,12 +23,13 @@ import * as part6 from './parts/practice-loops.js';
 import * as part7 from './parts/practice-events.js';
 import * as part8 from './parts/practice-if.js';
 import * as part9 from './parts/world6-typeit.js';
+import * as part10 from './parts/world7-gamemaker.js';
 
 /* Extra lesson content lives in js/parts/*.js so several chats can work at
    the same time without editing this file. A part file exports `lessons`
    (same shape as below). A part lesson whose id matches a lesson
    below replaces it. */
-const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9];
+const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10];
 
 export const WORLDS = [
   {
@@ -78,6 +79,14 @@ export const WORLDS = [
     tagline: 'Type real code words and watch them run.',
     icon: 'code',
     theme: 'teal',
+  },
+  {
+    id: 'game-maker',
+    number: 7,
+    title: 'Game Maker',
+    tagline: 'Build a tiny game of your own and play it.',
+    icon: 'gamepad',
+    theme: 'plum',
   },
 ];
 

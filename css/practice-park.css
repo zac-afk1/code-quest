@@ -12,3 +12,16 @@
   --wc-soft: #b7ecf1;
   --wc-deep: #0f5d68;
 }
+
+/* Practice Park has many short drills, so on wide screens its card spans the
+   full width of the quest map and its trail stays a centered column. */
+@media (min-width: 700px) {
+  .world-card--coral {
+    grid-column: 1 / -1;
+  }
+
+  .world-card--coral .trail {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+}

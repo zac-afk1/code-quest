@@ -11,12 +11,22 @@
  *   });
  *   pad.destroy();
  *
- * Program shape: [{ type:'move' | 'turn-left' | 'turn-right' },
+ * Program shape: [{ type:'move' | 'turn-left' | 'turn-right' | 'if-blocked' },
  *                 { type:'repeat', times: N, body: [...] },
  *                 { type:'when-tapped', body: [...] }]
  * Config shape: { id, cols, rows, start:{col,row,facing}, goal:{col,row},
- *                 obstacles?, allowRepeat?, maxRepeat?, winText?, hint?, ariaLabel?,
- *                 allowEvents?, maxTaps? }
+ *                 obstacles?, allowRepeat?, maxRepeat?, maxBlocks?, maxActions?,
+ *                 winText?, hint?, ariaLabel?, allowEvents?, maxTaps?, allowIf? }
+ *
+ * If blocks (optional, off by default): when `allowIf` is true, the palette
+ * offers one more block, "If blocked, turn". At run time it looks at the cell
+ * one step ahead of Bolt. If that cell is off the board or holds a rock, Bolt
+ * turns right in place and the run goes on; the status line says "The way was
+ * blocked, so Bolt turned!". If the way ahead is clear, the block does
+ * nothing. It can sit at the top level, inside Repeat, or inside When tapped,
+ * and it counts toward `maxBlocks` and `maxActions`. It is saved as
+ * `{ type: 'if-blocked' }`. Configs without `allowIf` keep the old palette,
+ * and saved programs from before still load the same way.
  *
  * Events (optional, off by default): when `allowEvents` is true, the palette
  * offers a "When tapped" block (at most one, at the top level). Pressing Run
@@ -42,6 +52,7 @@ const BLOCKS = {
   'turn-right': { label: 'Turn right', icon: 'turn-right', tone: 'coral' },
   repeat: { label: 'Repeat', icon: 'repeat', tone: 'gold' },
   'when-tapped': { label: 'When tapped', icon: 'bolt', tone: 'pink' },
+  'if-blocked': { label: 'If blocked, turn', icon: 'question', tone: 'teal' },
 };
 const EVENT_TONE = '--tone:#ff5d8f;--tone-soft:#ffe9f1;--tone-deep:#a8204f;';
 
@@ -112,6 +123,7 @@ function normalizeConfig(config = {}) {
     maxRepeat: clampInt(config.maxRepeat ?? 5, 1, 9),
     allowEvents: config.allowEvents === true,
     maxTaps: clampInt(config.maxTaps ?? 6, 1, 12),
+    allowIf: config.allowIf === true,
     maxBlocks: clampInt(config.maxBlocks ?? 24, 4, 40),
     maxActions: clampInt(config.maxActions ?? 80, 10, 200),
     winText: typeof config.winText === 'string' && config.winText ? config.winText : 'You did it! Bolt reached the star!',
@@ -122,8 +134,8 @@ function normalizeConfig(config = {}) {
   };
 }
 
-/** Rebuild a safe program from saved data. */
-function sanitizeProgram(raw, maxRepeat, depth = 0, limit = 24) {
+/** Rebuild a safe program from saved data. If blocks are kept only when allowed. */
+function sanitizeProgram(raw, maxRepeat, depth = 0, limit = 24, allowIf = false) {
   if (!Array.isArray(raw) || depth > 2) return [];
   const clean = [];
   for (const item of raw) {
@@ -131,18 +143,20 @@ function sanitizeProgram(raw, maxRepeat, depth = 0, limit = 24) {
     if (!item || typeof item !== 'object') continue;
     if (item.type === 'move' || item.type === 'turn-left' || item.type === 'turn-right') {
       clean.push({ id: makeId(), type: item.type });
+    } else if (item.type === 'if-blocked') {
+      if (allowIf) clean.push({ id: makeId(), type: 'if-blocked' });
     } else if (item.type === 'repeat') {
       clean.push({
         id: makeId(),
         type: 'repeat',
         times: clampInt(item.times ?? 2, 1, maxRepeat),
-        body: sanitizeProgram(item.body, maxRepeat, depth + 1, limit),
+        body: sanitizeProgram(item.body, maxRepeat, depth + 1, limit, allowIf),
       });
     } else if (item.type === 'when-tapped' && depth === 0) {
       clean.push({
         id: makeId(),
         type: 'when-tapped',
-        body: sanitizeProgram(item.body, maxRepeat, depth + 1, limit),
+        body: sanitizeProgram(item.body, maxRepeat, depth + 1, limit, allowIf),
       });
     }
   }
@@ -229,7 +243,7 @@ function mount(container, config = {}, options = {}) {
   const notifyChange = typeof options.onChange === 'function' ? options.onChange : () => {};
   const notifySolved = typeof options.onSolved === 'function' ? options.onSolved : () => {};
 
-  let program = sanitizeProgram(saved && saved.program, cfg.maxRepeat);
+  let program = sanitizeProgram(saved && saved.program, cfg.maxRepeat, 0, 24, cfg.allowIf);
   // A loaded program can never exceed the block limit.
   while (countBlocks(program) > cfg.maxBlocks && program.length) program.pop();
   let everSolved = Boolean(saved && saved.solved === true);
@@ -271,7 +285,9 @@ function mount(container, config = {}, options = {}) {
     const meta = BLOCKS[type];
     const hidden = type === 'repeat' && !cfg.allowRepeat;
     return `<button type="button" class="pg-palette-btn pg-tone--${meta.tone}" data-pg-add="${type}"${hidden ? ' hidden' : ''} aria-label="Add ${meta.label} block">${Art.icon(meta.icon)}<span>${meta.label}</span></button>`;
-  }).join('') + (cfg.allowEvents
+  }).join('') + (cfg.allowIf
+    ? `<button type="button" class="pg-palette-btn pg-tone--teal" data-pg-add="if-blocked" style="--tone:#23c7b8;--tone-soft:#e2fbf7;--tone-deep:#0e8f8a;grid-column:1 / -1;flex-direction:row;gap:8px;min-height:52px;padding-top:12px;font-size:0.95rem;" aria-label="Add If blocked, turn block">${Art.icon('question')}<span>If blocked, turn</span></button>`
+    : '') + (cfg.allowEvents
     ? `<button type="button" class="pg-palette-btn pg-tone--pink" data-pg-add="when-tapped" style="${EVENT_TONE}grid-column:1 / -1;flex-direction:row;gap:8px;min-height:50px;padding-top:12px;font-size:0.9rem;" aria-label="Add When tapped block">${Art.icon('bolt')}<span>When tapped</span></button>`
     : '');
 
@@ -432,6 +448,7 @@ function mount(container, config = {}, options = {}) {
       const type = button.dataset.pgAdd;
       let disabled = busy || full;
       if (type === 'repeat' && (!cfg.allowRepeat || !repeatHere)) disabled = true;
+      if (type === 'if-blocked' && !cfg.allowIf) disabled = true;
       if (type === 'when-tapped' && (!cfg.allowEvents || activeContainer !== 'root' || eventExists)) disabled = true;
       button.disabled = disabled;
     }
@@ -544,6 +561,7 @@ function mount(container, config = {}, options = {}) {
 
   function addBlock(type) {
     if (isRunning || isListening || !BLOCKS[type]) return;
+    if (type === 'if-blocked' && !cfg.allowIf) return;
     if (countBlocks(program) >= cfg.maxBlocks) {
       setStatus('Your program is full! Remove a block to add another.', 'warn');
       Sound.play('oops');
@@ -565,7 +583,7 @@ function mount(container, config = {}, options = {}) {
       const host = activeContainer === 'root' ? null : findBlock(program, activeContainer);
       const okHere = activeContainer === 'root' || Boolean(host && host.type === 'when-tapped');
       if (!cfg.allowRepeat || !okHere) return;
-    } else if (type !== 'move' && type !== 'turn-left' && type !== 'turn-right') {
+    } else if (type !== 'move' && type !== 'turn-left' && type !== 'turn-right' && type !== 'if-blocked') {
       return;
     }
     const target = targetContainer();
@@ -635,6 +653,7 @@ function mount(container, config = {}, options = {}) {
   /* ---------------- Running ---------------- */
 
   async function runActions(actions, token, stepDelay) {
+    let note = '';
     for (const action of actions) {
       if (destroyed || token !== runToken) return { type: 'cancelled' };
       if (action === 'move') {
@@ -662,10 +681,25 @@ function mount(container, config = {}, options = {}) {
         placeBolt();
         Sound.play('turn');
         await wait(Math.max(140, Math.round(stepDelay * 0.72)));
+      } else if (action === 'if-blocked') {
+        // Look one step ahead. Off the board or a rock means "blocked".
+        const [dc, dr] = DIRS[bot.facing];
+        const nextCol = bot.col + dc;
+        const nextRow = bot.row + dr;
+        const blocked = nextCol < 0 || nextCol >= cfg.cols || nextRow < 0 || nextRow >= cfg.rows
+          || isObstacle(nextCol, nextRow);
+        if (blocked) {
+          bot.facing = (bot.facing + 1) % 4;
+          placeBolt();
+          Sound.play('turn');
+          note = 'The way was blocked, so Bolt turned!';
+          setStatus(note, 'run');
+          await wait(Math.max(140, Math.round(stepDelay * 0.72)));
+        }
       }
     }
     if (destroyed || token !== runToken) return { type: 'cancelled' };
-    return { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row };
+    return { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row, note };
   }
 
   function stopListening() {
@@ -777,7 +811,9 @@ function mount(container, config = {}, options = {}) {
     }
 
     Sound.play('oops');
-    setStatus('Not quite yet! Bolt did not land on the star. Change your blocks and press Run again.', 'warn');
+    setStatus(outcome.note
+      ? `${outcome.note} Bolt did not land on the star. Change your blocks and try again.`
+      : 'Not quite yet! Bolt did not land on the star. Change your blocks and press Run again.', 'warn');
     failedRuns += 1;
     maybeShowHint();
     updateControls();
@@ -921,6 +957,6 @@ export const Playground = {
   },
   /** Flat list of actions one tap runs for a program's "When tapped" block. */
   expandTapProgram(program) {
-    return expandTapActions(sanitizeProgram(program, 9));
+    return expandTapActions(sanitizeProgram(program, 9, 0, 24, true));
   },
 };

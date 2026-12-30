@@ -4,8 +4,12 @@
  * quiz checking, the playground step, the gadget step, star scoring, saving
  * completion, and the end-of-lesson celebration.
  *
- * Step types: teach (art / artSvg), quiz, playground, gadget.
+ * Step types: teach (art / artSvg), quiz, playground, gadget, typeit.
  * To create a lesson, add data in js/lessons.js or js/parts/*.js.
+ *
+ * `typeit` steps mount the typed-code pad from js/typeit.js. They behave
+ * like playground steps: Next unlocks when the puzzle is solved, a saved
+ * solved state counts, and the typed code is saved by TypeIt itself.
  */
 
 import { getProfileMeta } from './config.js';
@@ -17,6 +21,7 @@ import { Speech } from './speech.js';
 import { Celebrate } from './celebrate.js';
 import { UI } from './ui.js';
 import { Playground } from './playground.js';
+import { TypeIt } from './typeit.js';
 import { Gadget } from './gadget.js';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -49,9 +54,11 @@ function mount(container, lessonId, options = {}) {
   let speaking = false;
   let speechToken = 0;
   let activePlayground = null;
+  let activeTypeIt = null;
   let activeGadget = null;
   let quizState = new Map();
   let playgroundSolved = new Map();
+  let typeitSolved = new Map();
   let gadgetDone = new Map();
   const timers = new Set();
 
@@ -190,6 +197,10 @@ function mount(container, lessonId, options = {}) {
       if (step.requireGoal === false) return true;
       return Boolean(playgroundSolved.get(index));
     }
+    if (step.type === 'typeit') {
+      if (step.requireGoal === false) return true;
+      return Boolean(typeitSolved.get(index));
+    }
     if (step.type === 'gadget') {
       if (step.requireGoal === false) return true;
       return Boolean(gadgetDone.get(index));
@@ -203,12 +214,6 @@ function mount(container, lessonId, options = {}) {
     return indices;
   }
 
-  function playgroundIndices() {
-    const indices = [];
-    steps.forEach((step, index) => { if (step.type === 'playground') indices.push(index); });
-    return indices;
-  }
-
   function hasPerfectQuiz() {
     return quizIndices().every((index) => {
       const state = quizState.get(index);
@@ -217,10 +222,11 @@ function mount(container, lessonId, options = {}) {
   }
 
   function hasSolvedPlaygrounds() {
-    return playgroundIndices().every((index) => {
-      const step = steps[index];
+    return steps.every((step, index) => {
       if (step.requireGoal === false) return true;
-      return Boolean(playgroundSolved.get(index));
+      if (step.type === 'playground') return Boolean(playgroundSolved.get(index));
+      if (step.type === 'typeit') return Boolean(typeitSolved.get(index));
+      return true;
     });
   }
 
@@ -319,6 +325,13 @@ function mount(container, lessonId, options = {}) {
       <div class="pg-mount" data-le="pg-mount"></div>`;
   }
 
+  function typeitHTML(step) {
+    return `${stepHeadHTML(step, 'play', 'code')}
+      <p class="lesson-text">${escapeHTML(step.text || '')}</p>
+      ${hearRowHTML()}
+      <div class="pg-mount" data-le="typeit-mount"></div>`;
+  }
+
   function gadgetHTML(step) {
     return `${stepHeadHTML(step, 'gadget', 'wrench')}
       <p class="lesson-text">${escapeHTML(step.text || '')}</p>
@@ -329,6 +342,7 @@ function mount(container, lessonId, options = {}) {
   function stepMarkup(step, index) {
     if (step.type === 'quiz') return quizHTML(step, index);
     if (step.type === 'playground') return playgroundHTML(step);
+    if (step.type === 'typeit') return typeitHTML(step);
     if (step.type === 'gadget') return gadgetHTML(step);
     return teachHTML(step);
   }
@@ -340,13 +354,17 @@ function mount(container, lessonId, options = {}) {
       activePlayground.destroy();
       activePlayground = null;
     }
+    if (activeTypeIt) {
+      activeTypeIt.destroy();
+      activeTypeIt = null;
+    }
     if (activeGadget) {
       activeGadget.destroy();
       activeGadget = null;
     }
     speaking = false;
     const step = currentStep();
-    const cardKind = step.type === 'playground' ? 'playground' : step.type === 'gadget' ? 'gadget' : 'standard';
+    const cardKind = step.type === 'playground' || step.type === 'typeit' ? 'playground' : step.type === 'gadget' ? 'gadget' : 'standard';
     cardEl.className = `lesson-card lesson-card--${cardKind}`;
     cardEl.innerHTML = stepMarkup(step, stepIndex);
 
@@ -368,6 +386,26 @@ function mount(container, lessonId, options = {}) {
           },
           onSolved: () => {
             playgroundSolved.set(stepIndex, true);
+            updateDock();
+          },
+        });
+      }
+    }
+
+    // Type It steps mount the typed-code pad and unlock Next when the puzzle is solved.
+    if (step.type === 'typeit') {
+      const tiConfig = step.typeit || {};
+      const tiId = typeof tiConfig.id === 'string' ? tiConfig.id : 'typeit';
+      if (!typeitSolved.has(stepIndex)) {
+        const saved = TypeIt.getSaved(profileId, tiId);
+        typeitSolved.set(stepIndex, Boolean(saved && saved.solved));
+      }
+      const mountEl = cardEl.querySelector('[data-le="typeit-mount"]');
+      if (mountEl) {
+        activeTypeIt = TypeIt.mount(mountEl, tiConfig, {
+          profileId,
+          onSolved: () => {
+            typeitSolved.set(stepIndex, true);
             updateDock();
           },
         });
@@ -477,6 +515,10 @@ function mount(container, lessonId, options = {}) {
       activePlayground.destroy();
       activePlayground = null;
     }
+    if (activeTypeIt) {
+      activeTypeIt.destroy();
+      activeTypeIt = null;
+    }
     if (activeGadget) {
       activeGadget.destroy();
       activeGadget = null;
@@ -560,6 +602,7 @@ function mount(container, lessonId, options = {}) {
     finished = false;
     quizState = new Map();
     playgroundSolved = new Map();
+    typeitSolved = new Map();
     gadgetDone = new Map();
     stepIndex = 0;
     Sound.play('pop');
@@ -632,6 +675,10 @@ function mount(container, lessonId, options = {}) {
       if (activePlayground) {
         activePlayground.destroy();
         activePlayground = null;
+      }
+      if (activeTypeIt) {
+        activeTypeIt.destroy();
+        activeTypeIt = null;
       }
       if (activeGadget) {
         activeGadget.destroy();

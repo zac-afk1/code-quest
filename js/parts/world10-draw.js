@@ -136,7 +136,7 @@ export const lessons = [
         type: 'draw',
         label: 'Draw it',
         title: 'Draw the dotted line',
-        text: 'Type forward 120 and press Run. The pen must pass near every dot on the dotted line. Watch the counter: dots: 0 of 10.',
+        text: 'Type forward 120 and press Run. The pen must pass near every dot on the dotted line. There are 10 dots, and the counter will say 10 of 10 when you get them all.',
         draw: {
           id: 'draw-line',
           start: { x: 150, y: 220, heading: 0 },
@@ -187,7 +187,7 @@ export const lessons = [
         type: 'draw',
         label: 'Draw it',
         title: 'Draw the dotted square',
-        text: 'Trace the dotted square. Use repeat 4 with forward 80 and right 90 inside, then end. Press Run. The pen must pass near every dot: dots: 0 of 16.',
+        text: 'Trace the dotted square. Use repeat 4 with forward 80 and right 90 inside, then end. Press Run. The pen must pass near every one of the 16 dots. The counter will say 16 of 16 when you get them all.',
         draw: {
           id: 'draw-square',
           start: { x: 110, y: 210, heading: 0 },
@@ -238,7 +238,7 @@ export const lessons = [
         type: 'draw',
         label: 'Draw it',
         title: 'Draw the dotted house',
-        text: 'Draw the square and the roof. Use repeat 4 with forward 80 and right 90 inside, then end. Then type forward 80, right 45, forward 57, right 90 and forward 57. The pen must pass near every dot: dots: 0 of 21.',
+        text: 'Draw the square and the roof. Use repeat 4 with forward 80 and right 90 inside, then end. Then type forward 80, right 45, forward 57, right 90 and forward 57. The pen must pass near every one of the 21 dots. The counter will say 21 of 21 when you get them all.',
         draw: {
           id: 'draw-house',
           start: { x: 110, y: 220, heading: 0 },

@@ -22,7 +22,7 @@ import { playEvents, playGates, playCoins } from './arcade-games2.js';
 const { escapeHTML, escapeAttr } = UI;
 
 const ARCADE_KEY = 'codeQuest.arcade.v1';
-const PLAYER_IDS = ['pip', 'dot', 'guest'];
+const SAFE_PLAYER_ID = /^[a-zA-Z0-9_-]{1,64}$/;
 const GAME_IDS = ['path', 'loops', 'events', 'gates', 'coins'];
 
 /* ================================================================== */
@@ -41,8 +41,10 @@ function readStore() {
       players: {},
       updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
     };
-    for (const playerId of PLAYER_IDS) {
-      const rawPlayer = raw.players && raw.players[playerId];
+    const rawPlayers = raw.players && typeof raw.players === 'object' ? raw.players : {};
+    for (const playerId of Object.keys(rawPlayers)) {
+      if (!SAFE_PLAYER_ID.test(playerId)) continue;
+      const rawPlayer = rawPlayers[playerId];
       if (!rawPlayer || typeof rawPlayer !== 'object') continue;
       const games = {};
       for (const gameId of GAME_IDS) {
@@ -223,14 +225,15 @@ const GAMES = [
 export const Arcade = {
   /**
    * Mount the arcade into a container (the app shell) for route #/arcade.
-   * profileId: 'pip' | 'dot' | null (guest best scores).
+   * profileId: any saved player id, or null (guest best scores).
    * exitLabel: aria-label for the top back button.
    * onExit: called when the child taps the top back button.
    */
   mount(host, { profileId = null, exitLabel = 'Back', onExit = null } = {}) {
     if (!host) return { destroy() {} };
-    const playerId = profileId === 'pip' || profileId === 'dot' ? profileId : 'guest';
-    const profile = getProfileMeta(playerId);
+    const knownProfile = typeof profileId === 'string' && getProfileMeta(profileId) ? getProfileMeta(profileId) : null;
+    const playerId = knownProfile ? knownProfile.id : 'guest';
+    const profile = knownProfile;
     const playerName = profile ? profile.name : 'Player';
     const avatar = profile ? Art.avatar(profile.avatar) : Art.icon('gamepad');
     const store = readStore();

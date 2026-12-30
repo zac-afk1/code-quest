@@ -20,19 +20,24 @@
  *   repeat 4    do the lines below 4 times
  *   if blocked  do the lines below only when a rock or the edge is ahead
  *   else        (inside an if) do these lines when the way is clear
- *   end         close a repeat or an if
- * Repeats nest up to 2 deep, and repeat and if can go inside each other up
- * to 3 blocks deep. Capital letters, extra spaces and blank lines are
+ *   teach go    start a new command (name: 3-10 letters, a-z)
+ *   end         close a repeat, an if or a teach
+ * The parser lives in js/typeit-parse.js. Repeats nest up to 2 deep, and
+ * repeat and if can go inside each other up to 3 blocks deep. A program
+ * can teach up to 3 commands, calls can go 6 deep, and a program can have
+ * up to 80 lines. Capital letters, extra spaces and blank lines are
  * ignored. Unknown words, a missing end and similar mistakes get a message
  * that points at the line number, in kid words.
  *
  * Config shape: { id, cols, rows, start:{col,row,facing}, goal:{col,row},
- *                 obstacles?, allowRepeat?, starter?, winText?, hint?, ariaLabel? }
+ *                 obstacles?, allowRepeat?, allowCommands?, starter?, winText?,
+ *                 hint?, ariaLabel? }
  */
 
 import { Art } from './art.js';
 import { Sound } from './audio.js';
 import { Celebrate } from './celebrate.js';
+import { parseProgram, MAX_CALL_DEPTH } from './typeit-parse.js';
 
 const STORAGE_KEY = 'codeQuest.typeit.v1';
 const FACING = { north: 0, east: 1, south: 2, west: 3 };
@@ -55,6 +60,7 @@ export const TYPEIT_KEYS = [
   { word: 'repeat', label: 'Repeat', icon: 'repeat', tone: 'gold', insert: 'repeat ', needsRepeat: true },
   { word: 'if blocked', label: 'If blocked', icon: 'question', tone: 'teal', insert: 'if blocked', needsRepeat: false },
   { word: 'else', label: 'Else', icon: 'shuffle', tone: 'pink', insert: 'else', needsRepeat: false },
+  { word: 'teach', label: 'Teach', icon: 'bulb', tone: 'purple', insert: 'teach ', needsRepeat: false, needsCommands: true },
   { word: 'end', label: 'End', icon: 'check', tone: 'teal', insert: 'end', needsRepeat: false },
 ];
 
@@ -188,6 +194,7 @@ function normalizeConfig(config = {}) {
     goal,
     obstacles,
     allowRepeat: config.allowRepeat === true,
+    allowCommands: config.allowCommands === true,
     starter: typeof config.starter === 'string' ? config.starter.replace(/\r\n?/g, '\n').slice(0, MAX_CODE_LENGTH) : '',
     winText: typeof config.winText === 'string' && config.winText ? config.winText : 'You did it! Bolt reached the star!',
     hint: typeof config.hint === 'string' ? config.hint : '',
@@ -195,187 +202,6 @@ function normalizeConfig(config = {}) {
       ? config.ariaLabel
       : `A ${cols} by ${rows} grid. Bolt starts at the start marker. Help Bolt reach the star.`,
   };
-}
-
-/* ------------------------------------------------------------------ */
-/* Parser: typed code words -> flat list of actions                    */
-/* ------------------------------------------------------------------ */
-
-/**
- * Parse typed code. Returns:
- *   { ok: true, actions: ['move', 'turn-left', ...] }
- *   { ok: false, line: N, message: 'kid-friendly message' }  (line 0 = whole box)
- */
-export function parseProgram(source, { allowRepeat = true } = {}) {
-  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
-  const root = [];
-  const stack = [];
-  let multiplier = 1;
-  let plannedActions = 0;
-
-  const fail = (line, message) => ({ ok: false, line, message });
-  const unknownWord = (line, word) => fail(
-    line,
-    `I don't know the word '${word}' on line ${line}. Try move, left, right, repeat or if blocked.`,
-  );
-
-  function addNode(node, line, cost) {
-    plannedActions += cost * multiplier;
-    if (plannedActions > MAX_ACTIONS) {
-      return fail(line, `Line ${line}: this code is very long. Use fewer steps or fewer repeats and try again.`);
-    }
-    const body = stack.length ? stack[stack.length - 1].body : root;
-    body.push(node);
-    return null;
-  }
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const lineNo = index + 1;
-    const raw = lines[index].trim();
-    if (!raw) continue;
-    const parts = raw.toLowerCase().replace(/\s+/g, ' ').split(' ');
-    const word = parts[0];
-    let problem = null;
-
-    if (word === 'move' || word === 'forward') {
-      let count = 1;
-      if (parts.length === 2) {
-        if (!/^\d+$/.test(parts[1])) {
-          return fail(lineNo, `Line ${lineNo}: ${word} needs a number like ${word} 3.`);
-        }
-        count = Number(parts[1]);
-        if (count < 1 || count > MAX_MOVE_COUNT) {
-          return fail(lineNo, `Line ${lineNo}: ${word} can go from 1 to ${MAX_MOVE_COUNT} steps. Try ${word} 3.`);
-        }
-      } else if (parts.length > 2) {
-        return fail(lineNo, `Line ${lineNo}: ${word} needs just one number, like ${word} 3.`);
-      }
-      for (let step = 0; step < count; step += 1) {
-        problem = addNode({ type: 'move' }, lineNo, 1);
-        if (problem) return problem;
-      }
-    } else if (word === 'left' || word === 'right') {
-      if (parts.length > 1) {
-        return fail(lineNo, `Line ${lineNo}: type ${word} by itself, or type turn ${word}.`);
-      }
-      problem = addNode({ type: word === 'left' ? 'turn-left' : 'turn-right' }, lineNo, 1);
-      if (problem) return problem;
-    } else if (word === 'turn') {
-      if (parts.length === 1) {
-        return fail(lineNo, `Line ${lineNo}: type turn left or turn right.`);
-      }
-      if (parts.length === 2 && (parts[1] === 'left' || parts[1] === 'right')) {
-        problem = addNode({ type: parts[1] === 'left' ? 'turn-left' : 'turn-right' }, lineNo, 1);
-        if (problem) return problem;
-      } else {
-        return fail(lineNo, `Line ${lineNo}: try turn left or turn right.`);
-      }
-    } else if (word === 'if' || word === 'ifblocked') {
-      // Accept: if blocked · ifblocked · if blocked then · ifblocked then
-      const rest = parts.slice(1);
-      let ok = false;
-      if (word === 'ifblocked') {
-        ok = rest.length === 0 || (rest.length === 1 && rest[0] === 'then');
-      } else {
-        ok = rest[0] === 'blocked' && (rest.length === 1 || (rest.length === 2 && rest[1] === 'then'));
-      }
-      if (!ok) {
-        return fail(lineNo, `Line ${lineNo}: type if blocked on its own line. Try: if blocked`);
-      }
-      if (stack.length >= MAX_BLOCK_DEPTH) {
-        return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
-      }
-      const node = { type: 'if', then: [], else: [], line: lineNo };
-      const body = stack.length ? stack[stack.length - 1].body : root;
-      body.push(node);
-      stack.push({ kind: 'if', node, body: node.then, line: lineNo, seenElse: false });
-    } else if (word === 'repeat') {
-      if (!allowRepeat) {
-        return fail(lineNo, `Line ${lineNo}: repeat is not ready for this puzzle yet. Try move, left or right.`);
-      }
-      let count = 0;
-      if (parts.length === 1) {
-        return fail(lineNo, `Line ${lineNo}: tell repeat how many times. Try repeat 3.`);
-      }
-      if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
-        return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to ${MAX_REPEAT_COUNT}. Try repeat 3.`);
-      }
-      count = Number(parts[1]);
-      if (count < 1 || count > MAX_REPEAT_COUNT) {
-        return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to ${MAX_REPEAT_COUNT}. Try repeat 3.`);
-      }
-      if (stack.filter((frame) => frame.kind === 'repeat').length >= MAX_REPEAT_DEPTH) {
-        return fail(lineNo, `Line ${lineNo}: repeats can only go 2 deep. Take out one repeat.`);
-      }
-      if (stack.length >= MAX_BLOCK_DEPTH) {
-        return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
-      }
-      const node = { type: 'repeat', count, body: [], line: lineNo };
-      const body = stack.length ? stack[stack.length - 1].body : root;
-      body.push(node);
-      stack.push({ kind: 'repeat', node, body: node.body, line: lineNo });
-      multiplier *= count;
-    } else if (word === 'else') {
-      if (parts.length > 1) {
-        return fail(lineNo, `Line ${lineNo}: type else by itself.`);
-      }
-      const top = stack[stack.length - 1];
-      if (!top || top.kind !== 'if') {
-        return fail(lineNo, `Line ${lineNo}: else goes inside an if blocked block, before end.`);
-      }
-      if (top.seenElse) {
-        return fail(lineNo, `Line ${lineNo}: this if already has an else.`);
-      }
-      top.seenElse = true;
-      top.body = top.node.else;
-    } else if (word === 'end') {
-      if (parts.length > 1) {
-        return fail(lineNo, `Line ${lineNo}: type end by itself to close a repeat or if.`);
-      }
-      if (!stack.length) {
-        return fail(lineNo, `Line ${lineNo}: this end has no repeat or if to close.`);
-      }
-      const closed = stack.pop();
-      if (closed.kind === 'repeat') {
-        multiplier = Math.max(1, Math.round(multiplier / closed.node.count));
-      }
-    } else {
-      return unknownWord(lineNo, raw.split(/\s+/)[0]);
-    }
-  }
-
-  if (stack.length) {
-    const open = stack[stack.length - 1];
-    if (open.kind === 'if') {
-      return fail(open.line, `Line ${open.line}: this if has no end. Type end to close it.`);
-    }
-    return fail(open.line, `Line ${open.line}: this repeat has no end.`);
-  }
-
-  const actions = [];
-  expand(root, actions);
-  if (!actions.length) {
-    return fail(0, 'Type some code first, like move or move 3, then press Run!');
-  }
-  return { ok: true, actions, program: root };
-}
-
-function expand(nodes, out) {
-  for (const node of nodes) {
-    if (out.length > MAX_ACTIONS) break;
-    if (node.type === 'repeat') {
-      for (let count = 0; count < node.count; count += 1) {
-        expand(node.body, out);
-        if (out.length > MAX_ACTIONS) break;
-      }
-    } else if (node.type === 'if') {
-      expand(node.then, out);
-      expand(node.else, out);
-    } else {
-      out.push(node.type);
-    }
-  }
-  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -426,19 +252,21 @@ function mount(container, config = {}, options = {}) {
   )).join('');
 
   const keysHTML = TYPEIT_KEYS.map((key) => {
-    const hidden = key.needsRepeat && !cfg.allowRepeat;
+    const hidden = (key.needsRepeat && !cfg.allowRepeat) || (key.needsCommands && !cfg.allowCommands);
     return `<button type="button" class="pg-palette-btn pg-tone--${key.tone} ti-key" data-ti-key="${key.word}"${hidden ? ' hidden' : ''} aria-label="Insert ${key.label.toLowerCase()}">${Art.icon(key.icon)}<span>${key.label}</span></button>`;
   }).join('');
 
   const codeId = `ti-code-${cfg.id}`;
-  const placeholder = cfg.allowRepeat ? 'repeat 3\nmove\nend' : 'move 3';
+  const placeholder = cfg.allowCommands
+    ? 'teach go\nmove 3\nend\ngo\ngo'
+    : (cfg.allowRepeat ? 'repeat 3\nmove\nend' : 'move 3');
 
   const root = document.createElement('div');
   root.className = 'pg ti';
   root.dataset.tiId = cfg.id;
   root.innerHTML = `
     <div class="pg-head">
-      <span class="pg-title">${Art.icon('code')}<span>Type It Code Pad</span></span>
+      <span class="pg-title">${Art.icon('code')}<span>${cfg.allowCommands ? 'Command Code Pad' : 'Type It Code Pad'}</span></span>
       <span class="pg-badge" data-ti-badge></span>
     </div>
     <div class="pg-stage" data-ti-stage>
@@ -673,7 +501,7 @@ function mount(container, config = {}, options = {}) {
    * Run the parsed program tree. Returns null when every step finished,
    * or { type: 'bump' | 'cancelled' } to stop early.
    */
-  async function runNodes(nodes, token, stepDelay) {
+  async function runNodes(nodes, token, stepDelay, commands = null, depth = 0) {
     for (const node of nodes) {
       if (destroyed || token !== runToken) return { type: 'cancelled' };
       if (node.type === 'move') {
@@ -704,12 +532,19 @@ function mount(container, config = {}, options = {}) {
         await wait(Math.max(140, Math.round(stepDelay * 0.72)));
       } else if (node.type === 'repeat') {
         for (let count = 0; count < node.count; count += 1) {
-          const outcome = await runNodes(node.body, token, stepDelay);
+          const outcome = await runNodes(node.body, token, stepDelay, commands, depth);
           if (outcome) return outcome;
         }
       } else if (node.type === 'if') {
         const branch = isBlockedAhead() ? node.then : node.else;
-        const outcome = await runNodes(branch, token, stepDelay);
+        const outcome = await runNodes(branch, token, stepDelay, commands, depth);
+        if (outcome) return outcome;
+      } else if (node.type === 'call') {
+        const command = commands && typeof commands.get === 'function' ? commands.get(node.name) : null;
+        if (!command || depth >= MAX_CALL_DEPTH) {
+          return { type: 'bump', message: 'That command is nested too deep to run. Try calling fewer commands inside each other.' };
+        }
+        const outcome = await runNodes(command.body, token, stepDelay, commands, depth + 1);
         if (outcome) return outcome;
       }
     }
@@ -743,7 +578,7 @@ function mount(container, config = {}, options = {}) {
   async function handleRun() {
     if (isRunning || destroyed) return;
     errorLine = 0;
-    const parsed = parseProgram(textarea.value, { allowRepeat: cfg.allowRepeat });
+    const parsed = parseProgram(textarea.value, { allowRepeat: cfg.allowRepeat, allowCommands: cfg.allowCommands });
     if (!parsed.ok) {
       errorLine = parsed.line || 0;
       syncEditor();
@@ -774,7 +609,7 @@ function mount(container, config = {}, options = {}) {
 
     setStatus('Bolt is following your code…', 'run');
     const stepDelay = Math.max(170, Math.min(400, 2300 / Math.max(1, parsed.actions.length)));
-    const ran = await runNodes(parsed.program, token, stepDelay);
+    const ran = await runNodes(parsed.program, token, stepDelay, parsed.commands);
     if (destroyed || token !== runToken || (ran && ran.type === 'cancelled')) return;
     const outcome = ran || { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row };
 

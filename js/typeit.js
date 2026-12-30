@@ -18,8 +18,11 @@
  *   left        turn left in place      (turn left is accepted too)
  *   right       turn right in place     (turn right is accepted too)
  *   repeat 4    do the lines below 4 times
- *   end         close a repeat
- * Repeats nest up to 2 deep. Capital letters, extra spaces and blank lines are
+ *   if blocked  do the lines below only when a rock or the edge is ahead
+ *   else        (inside an if) do these lines when the way is clear
+ *   end         close a repeat or an if
+ * Repeats nest up to 2 deep, and repeat and if can go inside each other up
+ * to 3 blocks deep. Capital letters, extra spaces and blank lines are
  * ignored. Unknown words, a missing end and similar mistakes get a message
  * that points at the line number, in kid words.
  *
@@ -37,6 +40,7 @@ const FACING_NAMES = ['north', 'east', 'south', 'west'];
 const ROTATION = { 0: 0, 1: 90, 2: 180, 3: 270 };
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const MAX_REPEAT_DEPTH = 2;
+const MAX_BLOCK_DEPTH = 3;
 const MAX_REPEAT_COUNT = 9;
 const MAX_MOVE_COUNT = 8;
 const MAX_ACTIONS = 200;
@@ -49,7 +53,9 @@ export const TYPEIT_KEYS = [
   { word: 'left', label: 'Left', icon: 'turn-left', tone: 'purple', insert: 'left', needsRepeat: false },
   { word: 'right', label: 'Right', icon: 'turn-right', tone: 'coral', insert: 'right', needsRepeat: false },
   { word: 'repeat', label: 'Repeat', icon: 'repeat', tone: 'gold', insert: 'repeat ', needsRepeat: true },
-  { word: 'end', label: 'End', icon: 'check', tone: 'teal', insert: 'end', needsRepeat: true },
+  { word: 'if blocked', label: 'If blocked', icon: 'question', tone: 'teal', insert: 'if blocked', needsRepeat: false },
+  { word: 'else', label: 'Else', icon: 'shuffle', tone: 'pink', insert: 'else', needsRepeat: false },
+  { word: 'end', label: 'End', icon: 'check', tone: 'teal', insert: 'end', needsRepeat: false },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -77,7 +83,7 @@ function escapeAttr(value) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/\"/g, '&quot;');
 }
 
 /* ------------------------------------------------------------------ */
@@ -210,7 +216,7 @@ export function parseProgram(source, { allowRepeat = true } = {}) {
   const fail = (line, message) => ({ ok: false, line, message });
   const unknownWord = (line, word) => fail(
     line,
-    `I don't know the word '${word}' on line ${line}. Try move, left, right or repeat.`,
+    `I don't know the word '${word}' on line ${line}. Try move, left, right, repeat or if blocked.`,
   );
 
   function addNode(node, line, cost) {
@@ -264,6 +270,25 @@ export function parseProgram(source, { allowRepeat = true } = {}) {
       } else {
         return fail(lineNo, `Line ${lineNo}: try turn left or turn right.`);
       }
+    } else if (word === 'if' || word === 'ifblocked') {
+      // Accept: if blocked · ifblocked · if blocked then · ifblocked then
+      const rest = parts.slice(1);
+      let ok = false;
+      if (word === 'ifblocked') {
+        ok = rest.length === 0 || (rest.length === 1 && rest[0] === 'then');
+      } else {
+        ok = rest[0] === 'blocked' && (rest.length === 1 || (rest.length === 2 && rest[1] === 'then'));
+      }
+      if (!ok) {
+        return fail(lineNo, `Line ${lineNo}: type if blocked on its own line. Try: if blocked`);
+      }
+      if (stack.length >= MAX_BLOCK_DEPTH) {
+        return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
+      }
+      const node = { type: 'if', then: [], else: [], line: lineNo };
+      const body = stack.length ? stack[stack.length - 1].body : root;
+      body.push(node);
+      stack.push({ kind: 'if', node, body: node.then, line: lineNo, seenElse: false });
     } else if (word === 'repeat') {
       if (!allowRepeat) {
         return fail(lineNo, `Line ${lineNo}: repeat is not ready for this puzzle yet. Try move, left or right.`);
@@ -279,23 +304,41 @@ export function parseProgram(source, { allowRepeat = true } = {}) {
       if (count < 1 || count > MAX_REPEAT_COUNT) {
         return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to ${MAX_REPEAT_COUNT}. Try repeat 3.`);
       }
-      if (stack.length >= MAX_REPEAT_DEPTH) {
+      if (stack.filter((frame) => frame.kind === 'repeat').length >= MAX_REPEAT_DEPTH) {
         return fail(lineNo, `Line ${lineNo}: repeats can only go 2 deep. Take out one repeat.`);
+      }
+      if (stack.length >= MAX_BLOCK_DEPTH) {
+        return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
       }
       const node = { type: 'repeat', count, body: [], line: lineNo };
       const body = stack.length ? stack[stack.length - 1].body : root;
       body.push(node);
-      stack.push(node);
+      stack.push({ kind: 'repeat', node, body: node.body, line: lineNo });
       multiplier *= count;
+    } else if (word === 'else') {
+      if (parts.length > 1) {
+        return fail(lineNo, `Line ${lineNo}: type else by itself.`);
+      }
+      const top = stack[stack.length - 1];
+      if (!top || top.kind !== 'if') {
+        return fail(lineNo, `Line ${lineNo}: else goes inside an if blocked block, before end.`);
+      }
+      if (top.seenElse) {
+        return fail(lineNo, `Line ${lineNo}: this if already has an else.`);
+      }
+      top.seenElse = true;
+      top.body = top.node.else;
     } else if (word === 'end') {
       if (parts.length > 1) {
-        return fail(lineNo, `Line ${lineNo}: type end by itself to close a repeat.`);
+        return fail(lineNo, `Line ${lineNo}: type end by itself to close a repeat or if.`);
       }
       if (!stack.length) {
-        return fail(lineNo, `Line ${lineNo}: this end has no repeat to close.`);
+        return fail(lineNo, `Line ${lineNo}: this end has no repeat or if to close.`);
       }
       const closed = stack.pop();
-      multiplier = Math.max(1, Math.round(multiplier / closed.count));
+      if (closed.kind === 'repeat') {
+        multiplier = Math.max(1, Math.round(multiplier / closed.node.count));
+      }
     } else {
       return unknownWord(lineNo, raw.split(/\s+/)[0]);
     }
@@ -303,6 +346,9 @@ export function parseProgram(source, { allowRepeat = true } = {}) {
 
   if (stack.length) {
     const open = stack[stack.length - 1];
+    if (open.kind === 'if') {
+      return fail(open.line, `Line ${open.line}: this if has no end. Type end to close it.`);
+    }
     return fail(open.line, `Line ${open.line}: this repeat has no end.`);
   }
 
@@ -311,7 +357,7 @@ export function parseProgram(source, { allowRepeat = true } = {}) {
   if (!actions.length) {
     return fail(0, 'Type some code first, like move or move 3, then press Run!');
   }
-  return { ok: true, actions };
+  return { ok: true, actions, program: root };
 }
 
 function expand(nodes, out) {
@@ -322,6 +368,9 @@ function expand(nodes, out) {
         expand(node.body, out);
         if (out.length > MAX_ACTIONS) break;
       }
+    } else if (node.type === 'if') {
+      expand(node.then, out);
+      expand(node.else, out);
     } else {
       out.push(node.type);
     }
@@ -611,10 +660,23 @@ function mount(container, config = {}, options = {}) {
 
   /* ---------------- Running ---------------- */
 
-  async function runActions(actions, token, stepDelay) {
-    for (const action of actions) {
+  /** True when the cell right in front of Bolt is a rock or off the board. */
+  function isBlockedAhead() {
+    const [dc, dr] = DIRS[bot.facing];
+    const nextCol = bot.col + dc;
+    const nextRow = bot.row + dr;
+    if (nextCol < 0 || nextCol >= cfg.cols || nextRow < 0 || nextRow >= cfg.rows) return true;
+    return isObstacle(nextCol, nextRow);
+  }
+
+  /**
+   * Run the parsed program tree. Returns null when every step finished,
+   * or { type: 'bump' | 'cancelled' } to stop early.
+   */
+  async function runNodes(nodes, token, stepDelay) {
+    for (const node of nodes) {
       if (destroyed || token !== runToken) return { type: 'cancelled' };
-      if (action === 'move') {
+      if (node.type === 'move') {
         const [dc, dr] = DIRS[bot.facing];
         const nextCol = bot.col + dc;
         const nextRow = bot.row + dr;
@@ -635,15 +697,23 @@ function mount(container, config = {}, options = {}) {
         await wait(stepDelay);
         if (destroyed || token !== runToken) return { type: 'cancelled' };
         boltEl.classList.remove('is-hopping');
-      } else if (action === 'turn-left' || action === 'turn-right') {
-        bot.facing = (bot.facing + (action === 'turn-right' ? 1 : 3)) % 4;
+      } else if (node.type === 'turn-left' || node.type === 'turn-right') {
+        bot.facing = (bot.facing + (node.type === 'turn-right' ? 1 : 3)) % 4;
         placeBolt();
         Sound.play('turn');
         await wait(Math.max(140, Math.round(stepDelay * 0.72)));
+      } else if (node.type === 'repeat') {
+        for (let count = 0; count < node.count; count += 1) {
+          const outcome = await runNodes(node.body, token, stepDelay);
+          if (outcome) return outcome;
+        }
+      } else if (node.type === 'if') {
+        const branch = isBlockedAhead() ? node.then : node.else;
+        const outcome = await runNodes(branch, token, stepDelay);
+        if (outcome) return outcome;
       }
     }
-    if (destroyed || token !== runToken) return { type: 'cancelled' };
-    return { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row };
+    return null;
   }
 
   function finishWin() {
@@ -703,9 +773,10 @@ function mount(container, config = {}, options = {}) {
     }
 
     setStatus('Bolt is following your code…', 'run');
-    const stepDelay = Math.max(170, Math.min(400, 2300 / parsed.actions.length));
-    const outcome = await runActions(parsed.actions, token, stepDelay);
-    if (destroyed || token !== runToken || outcome.type === 'cancelled') return;
+    const stepDelay = Math.max(170, Math.min(400, 2300 / Math.max(1, parsed.actions.length)));
+    const ran = await runNodes(parsed.program, token, stepDelay);
+    if (destroyed || token !== runToken || (ran && ran.type === 'cancelled')) return;
+    const outcome = ran || { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row };
 
     isRunning = false;
     if (outcome.type === 'bump') {

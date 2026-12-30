@@ -16,6 +16,7 @@ import { CONFIG } from './config.js';
 import { State } from './state.js';
 import { LESSONS, WORLDS } from './lessons.js';
 import { Art } from './art.js';
+import { Character } from './character.js';
 import { Celebrate } from './celebrate.js';
 import { UI } from './ui.js';
 import { BADGES, badgeArt, evaluateBadges } from './badges-list.js';
@@ -194,7 +195,7 @@ function topbarHTML() {
 
 function kidButtonHTML(player, active) {
   return `<button type="button" class="kid-btn kid-btn--${escapeAttr(player.color)}" data-kid="${escapeAttr(player.id)}" aria-pressed="${active ? 'true' : 'false'}">
-    <span class="kid-btn__avatar" aria-hidden="true">${Art.avatar(player.avatar)}</span>
+    <span class="kid-btn__avatar" aria-hidden="true">${Character.svg(player.look)}</span>
     <span class="kid-btn__name">${escapeHTML(player.name)}</span>
   </button>`;
 }
@@ -274,8 +275,8 @@ function renderEmpty(kind) {
         <div class="badges-empty__shelf" aria-hidden="true">${preview}</div>
         <h2 class="badges-empty__title" id="empty-title">${noPlayers ? 'No players yet!' : 'No badges yet!'}</h2>
         <p class="badges-empty__text">${noPlayers
-          ? 'Add a player on the home screen. Then finish a quest to start a badge shelf.'
-          : 'Pick a player on the home screen and finish one quest. Your first badge will land right here!'}</p>
+          ? 'Make a character on the home screen. Then finish a quest to start a badge shelf.'
+          : 'Make a character on the home screen and finish one quest. Your first badge will land right here!'}</p>
         <a class="btn btn--primary badges-empty__go" href="index.html">${Art.icon('play')}<span>Go to Code Quest</span></a>
       </section>
     </main>
@@ -310,7 +311,7 @@ function renderShelf({ fresh = [], scrollTop = false, confetti = false } = {}) {
           <h1 class="badges-title">Badge Shelf</h1>
           <p class="badges-sub">Earn badges for what you do in Code Quest.</p>
         </div>
-        <div class="badges-head__buddy" aria-hidden="true">${Art.avatar(player.avatar)}</div>
+        <div class="badges-head__buddy" aria-hidden="true">${Character.svg(player.look)}</div>
       </header>
 
       <section class="badges-board" aria-label="Choose a player">

@@ -119,6 +119,17 @@ function lightningBannerHTML() {
   </a>`;
 }
 
+function badgesBannerHTML() {
+  return `<a class="arcade-banner badges-banner" href="badges.html" aria-label="Badge Shelf: see the badges you earned. Tap to look!">
+    <span class="arcade-banner__icon" aria-hidden="true">${Art.icon('star')}</span>
+    <span class="arcade-banner__text">
+      <span class="arcade-banner__title">Badge Shelf</span>
+      <span class="arcade-banner__sub">Collect badges as you code!</span>
+    </span>
+    <span class="arcade-banner__go" aria-hidden="true">${Art.icon('play')}</span>
+  </a>`;
+}
+
 function renderArcade() {
   currentView = 'arcade';
   const profile = State.getProfile(activeProfileId || '');
@@ -196,6 +207,7 @@ function renderHome() {
       </div>
       ${arcadeBannerHTML('arcade-banner--home')}
       ${lightningBannerHTML()}
+      ${badgesBannerHTML()}
       <section class="profiles" aria-labelledby="profiles-title">
         <h2 class="profiles-title" id="profiles-title">Who’s coding today?</h2>
         <div class="profile-list">${cards}</div>

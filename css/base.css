@@ -1890,3 +1890,42 @@ h1, h2, h3, p {
   font-size: 1rem;
   color: var(--ink);
 }
+
+/* Lightning Round banner on the home screen (same shape as the arcade banner) */
+.home-main > .lightning-banner {
+  background: linear-gradient(135deg, #ff9a2e 0%, #ff6b4a 55%, #ff3f8e 100%);
+}
+
+.home-main > .lightning-banner::before {
+  background: radial-gradient(circle, #fff7d6 1.9px, transparent 2.1px) 0 50% / 15px 8px repeat-x;
+}
+
+.home-main > .lightning-banner .arcade-banner__sub {
+  color: #fff7e0;
+}
+
+.home-main > .lightning-banner .arcade-banner__icon {
+  background: #fff7d6;
+  transform: rotate(4deg);
+}
+
+@media (min-width: 700px) {
+  .home-main > .lightning-banner {
+    max-width: 560px;
+    margin: 0 auto 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-main > .arcade-banner.arcade-banner--home {
+    grid-row: 2;
+    grid-column: 1 / 2;
+    margin: 0;
+  }
+
+  .home-main > .arcade-banner.lightning-banner {
+    grid-row: 2;
+    grid-column: 2 / 3;
+    margin: 0;
+  }
+}

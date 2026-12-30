@@ -306,24 +306,24 @@ dino: avatarDino,
 bunny: avatarBunny,
 penguin: avatarPenguin,
 };
+/* Bolt seen from above. In his own art he faces UP (north), so rotation 0 points him north.
+   His eyes sit at the front edge and his yellow tread and lightning mark sit at the back,
+   so children can always tell which way he is heading. */
 function bolt(className = '') {
 return `<svg class="art art-bolt ${className}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
 <g ${SJ(4.2)} stroke-linecap="round">
-<rect x="26" y="13" width="42" height="12" rx="6" fill="${Y}"/>
-<rect x="26" y="75" width="42" height="12" rx="6" fill="${Y}"/>
-<path d="M35 19h4M45 19h4M55 19h4M35 81h4M45 81h4M55 81h4" fill="none" stroke-width="2.5" opacity=".5"/>
-<rect x="14" y="25" width="62" height="50" rx="19" fill="#2fc7c0"/>
-<circle cx="28" cy="31" r="6" fill="${F}"/>
-<circle cx="28" cy="69" r="6" fill="${F}"/>
-<path d="M25 36 Q38 32 52 33" fill="none" stroke="${TL}" stroke-width="4"/>
-<circle cx="25" cy="50" r="4" fill="${C}" opacity=".85" stroke="none"/>
-<rect x="72" y="36" width="14" height="28" rx="6" fill="${F}"/>
-<rect x="35" y="33" width="34" height="34" rx="13" fill="${K}"/>
-<circle cx="46" cy="48" r="5.2" fill="#aefcf2" stroke="none"/>
-<circle cx="58" cy="48" r="5.2" fill="#aefcf2" stroke="none"/>
-<circle cx="44" cy="46" r="1.5" fill="#ffffff" stroke="none"/>
-<circle cx="56" cy="46" r="1.5" fill="#ffffff" stroke="none"/>
-<path d="M48 57 Q52 60.5 56 57" fill="none" stroke="#aefcf2" stroke-width="2.6"/>
+<rect x="25" y="74" width="50" height="13" rx="6.5" fill="${Y}"/>
+<rect x="9" y="40" width="13" height="20" rx="6.5" fill="${F}"/>
+<rect x="78" y="40" width="13" height="20" rx="6.5" fill="${F}"/>
+<rect x="16" y="16" width="68" height="66" rx="24" fill="#2fc7c0"/>
+<rect x="22" y="12" width="56" height="34" rx="16" fill="${K}"/>
+<circle cx="38" cy="30" r="8.5" fill="#aefcf2" stroke="none"/>
+<circle cx="62" cy="30" r="8.5" fill="#aefcf2" stroke="none"/>
+<circle cx="38" cy="27" r="3.4" fill="${K}" stroke="none"/>
+<circle cx="62" cy="27" r="3.4" fill="${K}" stroke="none"/>
+<circle cx="36.6" cy="25.2" r="1.2" fill="#ffffff" stroke="none"/>
+<circle cx="60.6" cy="25.2" r="1.2" fill="#ffffff" stroke="none"/>
+<path d="M52.5 54 L45.5 63.5 h4.2 l-1.6 7.5 L56 61 h-4.2 z" fill="${Y}" stroke-width="2.8"/>
 </g>
 </svg>`;
 }

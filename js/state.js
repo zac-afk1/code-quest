@@ -376,11 +376,12 @@ export const State = {
     return { stars, completed, total: lessonIds.length };
   },
 
-  /** Clear one child's lessons and playground programs. Settings stay. */
+  /** Clear one child's progress and extra stores. Other players and settings stay. */
   resetProfile(profileId) {
     const save = ensureSave();
     if (!hasProfile(save, profileId) || !getProfileMeta(profileId)) return false;
     save.profiles[profileId] = makeProfileProgress();
+    removeExtraProfileData(profileId);
     persist();
     return true;
   },

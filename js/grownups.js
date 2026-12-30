@@ -379,7 +379,7 @@ function handleClick(event) {
       kicker: 'Grown-ups',
       title: `Reset ${profile.name}’s progress?`,
       className: 'modal--confirm',
-      content: `<p class="confirm-text">This erases ${escapeHTML(profile.name)}’s stars, finished quests, and saved playground program. Settings stay the same. This cannot be undone.</p>`,
+      content: `<p class="confirm-text">This erases ${escapeHTML(profile.name)}’s stars, finished quests and saved playground program, plus their gadget, typed code, arcade scores and quiz scores. Other players and settings stay the same. This cannot be undone.</p>`,
       actions: [
         { label: 'Cancel', value: false, variant: 'ghost' },
         { label: 'Reset progress', value: true, variant: 'danger', icon: 'reset' },
@@ -403,7 +403,7 @@ function handleClick(event) {
       kicker: 'Grown-ups',
       title: `Delete ${profile.name}?`,
       className: 'modal--confirm',
-      content: `<p class="confirm-text">This erases ${escapeHTML(profile.name)}’s progress: stars, finished quests and saved programs. Other players stay the same. This cannot be undone.</p>`,
+      content: `<p class="confirm-text">This erases ${escapeHTML(profile.name)} and all of their progress: stars, finished quests, saved programs, gadget, typed code, arcade scores and quiz scores. Other players stay the same. This cannot be undone.</p>`,
       actions: [
         { label: 'Cancel', value: false, variant: 'ghost' },
         { label: 'Delete player', value: true, variant: 'danger', icon: 'trash' },

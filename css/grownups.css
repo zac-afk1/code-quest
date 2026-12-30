@@ -219,6 +219,10 @@
   outline: none;
 }
 
+.grownups-main:focus-visible {
+  outline: none;
+}
+
 .grownups-head {
   display: flex;
   align-items: center;
@@ -735,6 +739,374 @@
   width: 17px;
   height: 17px;
   margin-top: 1px;
+}
+
+/* ---------- Child report: worlds, games, skills ---------- */
+
+.kid-block {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 2px dashed rgba(34, 48, 79, 0.12);
+}
+
+.kid-block-title {
+  margin: 0 0 8px;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.kid-worlds,
+.kid-games {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kid-world-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.kid-world-name {
+  min-width: 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.kid-world-count {
+  flex: 0 0 auto;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.progress-bar--world {
+  height: 13px;
+  border-width: 2px;
+  background: #eef1f5;
+}
+
+.progress-bar--world > span {
+  background: var(--child-accent);
+}
+
+.kid-game {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 2px solid rgba(34, 48, 79, 0.08);
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.kid-game-name {
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.kid-game-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.kid-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kid-skill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 2px solid rgba(34, 48, 79, 0.08);
+  border-radius: 12px;
+  background: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.kid-skill-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(34, 48, 79, 0.25);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.kid-skill-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.kid-skill.is-done {
+  border-color: rgba(47, 191, 122, 0.3);
+  background: #effaf4;
+  color: var(--ink);
+}
+
+.kid-skill.is-done .kid-skill-mark {
+  border-color: var(--ink);
+  background: #5fe0a4;
+}
+
+.kid-skill-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kid-skill-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kid-print-btn {
+  margin-right: auto;
+}
+
+/* ---------- Printable certificate ---------- */
+
+.cert-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body.grownups-body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.is-printing-cert > *:not(.cert-print-root) {
+    display: none !important;
+  }
+
+  body.is-printing-cert .cert-print-root {
+    display: block !important;
+    position: static !important;
+  }
+
+  .cert-sheet {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 190mm;
+    margin: 0 auto;
+    padding: 7mm;
+    overflow: hidden;
+    border: 6px solid #22304f;
+    border-radius: 6mm;
+    background: #fffdf7;
+    color: #22304f;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cert-frame {
+    padding: 7mm 6mm;
+    border: 2.5px dashed #ffbe3d;
+    border-radius: 4mm;
+    text-align: center;
+  }
+
+  .cert-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3mm;
+    margin: 0 0 2mm;
+    font-family: var(--font-round);
+    font-weight: 800;
+    font-size: 11pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #d9502f;
+  }
+
+  .cert-kicker .icon {
+    width: 13pt;
+    height: 13pt;
+    color: #f0b323;
+  }
+
+  .cert-title {
+    margin: 0;
+    font-family: var(--font-round);
+    font-weight: 900;
+    font-size: 30pt;
+    line-height: 1.05;
+    color: #22304f;
+  }
+
+  .cert-given {
+    margin: 5mm 0 1mm;
+    font-size: 12pt;
+    font-weight: 600;
+    color: #4a5878;
+  }
+
+  .cert-name {
+    margin: 0;
+    font-family: var(--font-round);
+    font-weight: 900;
+    font-size: 28pt;
+    line-height: 1.1;
+    color: #22304f;
+    overflow-wrap: anywhere;
+  }
+
+  .cert-buddy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1mm;
+    margin: 4mm auto 3mm;
+  }
+
+  .cert-buddy-art {
+    display: block;
+    width: 24mm;
+    height: 24mm;
+  }
+
+  .cert-buddy-art .art {
+    width: 100%;
+    height: 100%;
+  }
+
+  .cert-buddy-label {
+    font-size: 10pt;
+    font-weight: 700;
+    color: #4a5878;
+  }
+
+  .cert-words {
+    max-width: 135mm;
+    margin: 0 auto 3mm;
+    font-size: 13pt;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #22304f;
+  }
+
+  .cert-stars-row {
+    display: flex;
+    justify-content: center;
+    gap: 2mm;
+    margin: 0 0 6mm;
+  }
+
+  .cert-star {
+    display: inline-flex;
+  }
+
+  .cert-star .icon {
+    width: 18pt;
+    height: 18pt;
+  }
+
+  .cert-star.is-on {
+    color: #ffc533;
+  }
+
+  .cert-star:not(.is-on) {
+    color: rgba(34, 48, 79, 0.18);
+  }
+
+  .cert-sign-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10mm;
+    max-width: 140mm;
+    margin: 0 auto;
+  }
+
+  .cert-sign {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 1.5mm;
+    min-width: 0;
+  }
+
+  .cert-sign-line {
+    display: block;
+    height: 8mm;
+    border-bottom: 1.5px solid #22304f;
+  }
+
+  .cert-sign-date {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 1mm;
+    font-family: var(--font-round);
+    font-weight: 800;
+    font-size: 12pt;
+  }
+
+  .cert-sign-label {
+    font-size: 10pt;
+    font-weight: 700;
+    color: #4a5878;
+  }
+}
+
+@media (min-width: 700px) {
+  .kid-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ---------- 10. Keyframes, responsive & reduced motion ---------- */

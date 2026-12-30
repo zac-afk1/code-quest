@@ -140,9 +140,20 @@ function mount(container, lessonId, options = {}) {
     updateHearUI();
   }
 
+  /** Visible playground / type-it hint bubble text, so "Hear it" reads it too. */
+  function visibleHintText() {
+    const bubble = cardEl.querySelector('.pg-hint:not([hidden])');
+    if (!bubble) return '';
+    const textEl = bubble.querySelector('[data-pg-hint-text]');
+    const parts = [(textEl || bubble).textContent, bubble.querySelector('[data-pg-hint-nudge]') ? bubble.querySelector('[data-pg-hint-nudge]').textContent : ''];
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
   function toggleHear() {
     const step = currentStep();
-    const text = getReadAloudText(step);
+    const baseText = getReadAloudText(step);
+    const hintText = visibleHintText();
+    const text = [baseText, hintText].filter(Boolean).join(' ');
     if (!text) return;
 
     if (speaking) {
@@ -398,6 +409,10 @@ function mount(container, lessonId, options = {}) {
     if (step.type === 'playground') {
       const pgConfig = step.playground || {};
       const pgId = typeof pgConfig.id === 'string' ? pgConfig.id : 'playground';
+      // A step-level hint or par works too, so lesson data can set either place.
+      const mountConfig = { ...pgConfig };
+      if (!mountConfig.hint && typeof step.hint === 'string') mountConfig.hint = step.hint;
+      if (mountConfig.par === undefined && step.par !== undefined) mountConfig.par = step.par;
       if (!playgroundSolved.has(stepIndex)) {
         const saved = State.getPlayground(profileId, pgId);
         playgroundSolved.set(stepIndex, Boolean(saved && saved.solved));
@@ -405,10 +420,12 @@ function mount(container, lessonId, options = {}) {
       const mountEl = cardEl.querySelector('[data-le="pg-mount"]');
       if (mountEl) {
         const saved = State.getPlayground(profileId, pgId);
-        activePlayground = Playground.mount(mountEl, pgConfig, {
+        activePlayground = Playground.mount(mountEl, mountConfig, {
           state: saved,
-          onChange: ({ program, solved }) => {
-            State.savePlayground(profileId, pgId, { program, solved });
+          onChange: (data) => {
+            const record = { program: data.program, solved: data.solved };
+            if (Number.isFinite(data.best)) record.best = data.best;
+            State.savePlayground(profileId, pgId, record);
           },
           onSolved: () => {
             playgroundSolved.set(stepIndex, true);

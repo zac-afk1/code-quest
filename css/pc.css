@@ -25,6 +25,10 @@
   .btn:focus-visible,
   .icon-btn:focus-visible,
   .profile-card:focus-visible,
+  .profile-add:focus-visible,
+  .profile-edit:focus-visible,
+  .avatar-option:focus-visible,
+  .color-option:focus-visible,
   .profile-chip:focus-visible,
   .grownup-link:focus-visible,
   .stop:focus-visible,
@@ -169,6 +173,124 @@
   .profile-go {
     width: 44px;
     height: 44px;
+  }
+
+  .profile-edit {
+    left: 66px;
+    bottom: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .profile-edit .icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .profile-add {
+    grid-column: 1 / -1;
+    gap: 14px;
+    min-height: 118px;
+    padding: 16px 18px;
+  }
+
+  .profile-add-plus {
+    flex-basis: 82px;
+    width: 82px;
+    height: 82px;
+  }
+
+  .profile-add-plus .icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .profile-add-title {
+    font-size: 1.7rem;
+  }
+
+  .profile-add-sub {
+    font-size: 0.95rem;
+  }
+
+  /* Add / change player sheet: centered card on wider screens. */
+
+  .sheet-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .profile-sheet {
+    max-width: 620px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    padding: 20px 24px 22px;
+    border-bottom: 3.5px solid var(--ink);
+    border-radius: 30px;
+    transform: translateY(16px) scale(0.98);
+  }
+
+  .sheet-backdrop.is-open .profile-sheet {
+    transform: translateY(0) scale(1);
+  }
+
+  .sheet-title {
+    font-size: 1.75rem;
+  }
+
+  .sheet-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sheet-stage {
+    gap: 14px;
+    margin: 6px 0 12px;
+    padding: 10px 14px;
+  }
+
+  .sheet-preview-avatar {
+    flex-basis: 96px;
+    width: 96px;
+    height: 96px;
+  }
+
+  .sheet-bubble {
+    padding: 10px 14px;
+    font-size: 1.06rem;
+  }
+
+  .avatar-picker {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .avatar-option {
+    min-height: 0;
+    padding: 4px;
+    border-radius: 16px;
+  }
+
+  .sheet-label {
+    margin-top: 10px;
+    font-size: 0.98rem;
+  }
+
+  .sheet-name-input {
+    min-height: 54px;
+    font-size: 1.3rem;
+  }
+
+  .sheet-actions {
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
+
+  .sheet-save {
+    flex: 0 1 240px;
+  }
+
+  .sheet-cancel {
+    flex: 0 0 120px;
   }
 
   .sky-hills {
@@ -942,6 +1064,32 @@
     height: 92px;
   }
 
+  .profile-edit {
+    left: 74px;
+    bottom: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .profile-add {
+    min-height: 130px;
+    padding: 18px 22px;
+  }
+
+  .profile-add-plus {
+    flex-basis: 92px;
+    width: 92px;
+    height: 92px;
+  }
+
+  .profile-add-title {
+    font-size: 1.9rem;
+  }
+
+  .profile-add-sub {
+    font-size: 1rem;
+  }
+
   .profile-name {
     font-size: 1.9rem;
   }
@@ -1344,6 +1492,36 @@
     height: 106px;
   }
 
+  .profile-edit {
+    left: 84px;
+    bottom: 14px;
+  }
+
+  .profile-add {
+    min-height: 150px;
+    padding: 22px 26px;
+    border-radius: 26px;
+  }
+
+  .profile-add-plus {
+    flex-basis: 106px;
+    width: 106px;
+    height: 106px;
+  }
+
+  .profile-add-plus .icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .profile-add-title {
+    font-size: 2.15rem;
+  }
+
+  .profile-add-sub {
+    font-size: 1.05rem;
+  }
+
   .profile-name {
     font-size: 2.15rem;
   }
@@ -1616,6 +1794,26 @@
   .profile-card:hover:not(:active) {
     transform: translateY(-3px);
     box-shadow: 0 9px 0 rgba(34, 48, 79, 0.24), 0 18px 30px rgba(34, 48, 79, 0.16);
+  }
+
+  .profile-add:hover:not(:active) {
+    transform: translateY(-3px);
+    background: #ffffff;
+    box-shadow: 0 8px 0 rgba(34, 48, 79, 0.16);
+  }
+
+  .profile-edit:hover:not(:active) {
+    background: #f4faff;
+    transform: translateY(-1px);
+  }
+
+  .avatar-option:hover:not([aria-pressed="true"]) {
+    background: #ffffff;
+    border-color: rgba(34, 48, 79, 0.35);
+  }
+
+  .color-option:hover:not([aria-pressed="true"]) {
+    transform: translateY(-2px);
   }
 
   .profile-chip:hover {

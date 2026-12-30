@@ -1,13 +1,15 @@
 /**
  * Code Quest — shared constants and player profiles.
- * Owns: app name, storage keys, the built-in starter players (Pip and Dot),
- * the avatar and colour choices, and a live copy of the saved player list.
+ * Owns: app name, storage keys, the character parts (buddy, colour, hat,
+ * face extra), the legacy starter list for very old saves, and a live copy
+ * of the saved player list.
  * The saved list itself lives in the save file (js/state.js). State calls
  * setProfileList() on load and after every change, so getProfileMeta() works
  * for any saved player id.
  * No DOM code here.
  */
 
+/* The 8 buddy faces that js/character.js can draw. */
 export const AVATARS = Object.freeze([
   Object.freeze({ id: 'fox', label: 'Fox' }),
   Object.freeze({ id: 'robot', label: 'Robot' }),
@@ -22,20 +24,51 @@ export const AVATARS = Object.freeze([
 export const AVATAR_IDS = Object.freeze(AVATARS.map((item) => item.id));
 const AVATAR_LABELS = Object.freeze(Object.fromEntries(AVATARS.map((item) => [item.id, item.label])));
 
+/* 8 bright body colours. The first six are the original profile colours. */
 export const PROFILE_COLORS = Object.freeze([
   Object.freeze({ id: 'coral', label: 'Coral' }),
-  Object.freeze({ id: 'teal', label: 'Teal' }),
-  Object.freeze({ id: 'purple', label: 'Purple' }),
-  Object.freeze({ id: 'blue', label: 'Blue' }),
+  Object.freeze({ id: 'gold', label: 'Gold' }),
   Object.freeze({ id: 'green', label: 'Green' }),
+  Object.freeze({ id: 'teal', label: 'Teal' }),
+  Object.freeze({ id: 'blue', label: 'Blue' }),
+  Object.freeze({ id: 'purple', label: 'Purple' }),
   Object.freeze({ id: 'pink', label: 'Pink' }),
+  Object.freeze({ id: 'red', label: 'Red' }),
 ]);
 
 export const COLOR_IDS = Object.freeze(PROFILE_COLORS.map((item) => item.id));
 const COLOR_LABELS = Object.freeze(Object.fromEntries(PROFILE_COLORS.map((item) => [item.id, item.label])));
 
-/* The two starter players. An older save (no player list) is migrated to these. */
-export const DEFAULT_PROFILES = Object.freeze([
+export const HATS = Object.freeze([
+  Object.freeze({ id: 'none', label: 'No hat' }),
+  Object.freeze({ id: 'crown', label: 'Crown' }),
+  Object.freeze({ id: 'wizard', label: 'Wizard hat' }),
+  Object.freeze({ id: 'cap', label: 'Cap' }),
+  Object.freeze({ id: 'bow', label: 'Bow' }),
+  Object.freeze({ id: 'headphones', label: 'Headphones' }),
+]);
+
+export const HAT_IDS = Object.freeze(HATS.map((item) => item.id));
+
+export const EXTRAS = Object.freeze([
+  Object.freeze({ id: 'none', label: 'No extra' }),
+  Object.freeze({ id: 'glasses', label: 'Glasses' }),
+  Object.freeze({ id: 'freckles', label: 'Freckles' }),
+  Object.freeze({ id: 'stars', label: 'Star cheeks' }),
+]);
+
+export const EXTRA_IDS = Object.freeze(EXTRAS.map((item) => item.id));
+
+/** A fresh look for a new character. */
+export const DEFAULT_LOOK = Object.freeze({ creature: 'fox', colour: 'coral', hat: 'none', extra: 'none' });
+
+/*
+ * The old built-in starters. New visitors get no players at all.
+ * This list is used for two things only:
+ *   - migrating a very old save that has progress but no player list,
+ *   - keeping the old taglines for a save that still has these player ids.
+ */
+export const LEGACY_STARTERS = Object.freeze([
   Object.freeze({
     id: 'pip',
     name: 'Pip',
@@ -61,6 +94,7 @@ const SAFE_ID = /^[a-zA-Z0-9_-]{1,64}$/;
 /*
  * CONFIG.PROFILES points at this array for older modules that loop over it
  * (for example js/drill.js). setProfileList() keeps it in sync with the save.
+ * It is empty until a save with players loads.
  */
 const LIVE_PROFILES = [];
 
@@ -72,7 +106,7 @@ export const CONFIG = Object.freeze({
   GATE_KEY: 'codeQuest.grownupOk',
   DEFAULT_MAX_STARS: 3,
   MAX_NAME_LENGTH: 12,
-  /* Live saved players (Pip and Dot until the save loads). Do not freeze. */
+  /* Live saved players. Do not freeze. */
   PROFILES: LIVE_PROFILES,
 });
 
@@ -126,15 +160,34 @@ function nameFromId(id) {
   return sanitizeName(tidy) || 'Player';
 }
 
-/** Keep only safe player info. Returns { id, name, avatar, color } or null. */
+/** Keep only known character parts. Bad or missing values fall back, never throw. */
+export function sanitizeLook(raw, fallback = {}) {
+  const base = fallback && typeof fallback === 'object' ? fallback : {};
+  const value = raw && typeof raw === 'object' ? raw : {};
+  const pick = (candidate, allowed, other) => {
+    if (allowed.includes(candidate)) return candidate;
+    if (allowed.includes(other)) return other;
+    return allowed[0];
+  };
+  return {
+    creature: pick(value.creature, AVATAR_IDS, base.creature),
+    colour: pick(value.colour, COLOR_IDS, base.colour),
+    hat: pick(value.hat, HAT_IDS, base.hat),
+    extra: pick(value.extra, EXTRA_IDS, base.extra),
+  };
+}
+
+/** Keep only safe player info. Returns { id, name, avatar, color, look } or null. */
 export function sanitizePlayer(raw, index = 0) {
   if (!raw || typeof raw !== 'object') return null;
   const id = typeof raw.id === 'string' ? raw.id.trim() : '';
   if (!isSafeProfileId(id)) return null;
   const name = sanitizeName(raw.name) || nameFromId(id);
-  const avatar = AVATAR_IDS.includes(raw.avatar) ? raw.avatar : 'fox';
+  const avatar = AVATAR_IDS.includes(raw.avatar) ? raw.avatar : undefined;
   const color = COLOR_IDS.includes(raw.color) ? raw.color : PROFILE_COLORS[index % PROFILE_COLORS.length].id;
-  return { id, name, avatar, color };
+  /* A player from before the creator has no `look`: the old avatar is the buddy. */
+  const look = sanitizeLook(raw.look, { creature: avatar || DEFAULT_LOOK.creature, colour: color });
+  return { id, name, avatar: look.creature, color: look.colour, look };
 }
 
 export function sanitizePlayerList(rawList) {
@@ -152,9 +205,13 @@ export function sanitizePlayerList(rawList) {
 
 /** Add display-only fields (tagline, greeting) that are not stored. */
 export function decorateProfile(player) {
-  const base = DEFAULT_PROFILES.find((item) => item.id === player.id);
+  const base = LEGACY_STARTERS.find((item) => item.id === player.id);
+  const look = sanitizeLook(player.look, { creature: player.avatar, colour: player.color });
   return {
     ...player,
+    avatar: look.creature,
+    color: look.colour,
+    look,
     tagline: base ? base.tagline : DEFAULT_TAGLINE,
     greeting: base ? base.greeting : 'Let’s go on a quest!',
   };
@@ -177,13 +234,24 @@ function readStoredPlayers() {
     const text = window.localStorage.getItem(CONFIG.SAVE_KEY);
     if (!text) return null;
     const raw = JSON.parse(text);
-    return raw && Array.isArray(raw.players) ? sanitizePlayerList(raw.players) : null;
+    if (!raw || typeof raw !== 'object') return null;
+    if (Array.isArray(raw.players)) return sanitizePlayerList(raw.players);
+    /* Very old save with progress but no player list: rebuild the same starters as state.js. */
+    if (raw.profiles && typeof raw.profiles === 'object') {
+      return sanitizePlayerList(LEGACY_STARTERS.map((item) => ({
+        id: item.id,
+        name: item.name,
+        avatar: item.avatar,
+        color: item.color,
+      })));
+    }
+    return null;
   } catch (error) {
     return null;
   }
 }
 
-applyLiveProfiles(sanitizePlayerList(readStoredPlayers() || DEFAULT_PROFILES).map(decorateProfile));
+applyLiveProfiles(sanitizePlayerList(readStoredPlayers() || []).map(decorateProfile));
 
 /** Called by state.js after load and after every add, rename or delete. */
 export function setProfileList(list) {
@@ -198,5 +266,3 @@ export function getProfileList() {
 export function getProfileMeta(id) {
   return liveProfiles.find((profile) => profile.id === id) || null;
 }
-
-export const PROFILE_IDS = Object.freeze(DEFAULT_PROFILES.map((profile) => profile.id));

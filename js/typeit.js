@@ -21,8 +21,10 @@
  *   if blocked  do the lines below only when a rock or the edge is ahead
  *   else        (inside an if) do these lines when the way is clear
  *   teach go    start a new command (name: 3-10 letters, a-z)
+ *   set score 0 / add 1 to score / repeat until score 3 ... end  (World 9)
  *   end         close a repeat, an if or a teach
- * The parser lives in js/typeit-parse.js. Repeats nest up to 2 deep, and
+ * The parser lives in js/typeit-parse.js. Score words and the counter live
+ * in js/typeit-score.js. Repeats nest up to 2 deep, and
  * repeat and if can go inside each other up to 3 blocks deep. A program
  * can teach up to 3 commands, calls can go 6 deep, and a program can have
  * up to 80 lines. Capital letters, extra spaces and blank lines are
@@ -38,6 +40,7 @@ import { Art } from './art.js';
 import { Sound } from './audio.js';
 import { Celebrate } from './celebrate.js';
 import { parseProgram, MAX_CALL_DEPTH } from './typeit-parse.js';
+import { SCORE_KEYS, createScore, scorePanelHTML, renderScore, stepScore, runUntilNode, judgeRun } from './typeit-score.js';
 
 const STORAGE_KEY = 'codeQuest.typeit.v1';
 const FACING = { north: 0, east: 1, south: 2, west: 3 };
@@ -52,6 +55,7 @@ const MAX_ACTIONS = 200;
 const MAX_CODE_LENGTH = 2000;
 const MIN_LINES = 5;
 const MAX_VISIBLE_LINES = 14;
+const SCORE_PRIMITIVES = new Set(['move', 'turn-left', 'turn-right', 'set', 'add']);
 
 export const TYPEIT_KEYS = [
   { word: 'move', label: 'Move', icon: 'move', tone: 'blue', insert: 'move', needsRepeat: false },
@@ -195,6 +199,8 @@ function normalizeConfig(config = {}) {
     obstacles,
     allowRepeat: config.allowRepeat === true,
     allowCommands: config.allowCommands === true,
+    allowScore: config.allowScore === true,
+    targetScore: clampInt(config.targetScore ?? 0, 0, 20),
     starter: typeof config.starter === 'string' ? config.starter.replace(/\r\n?/g, '\n').slice(0, MAX_CODE_LENGTH) : '',
     winText: typeof config.winText === 'string' && config.winText ? config.winText : 'You did it! Bolt reached the star!',
     hint: typeof config.hint === 'string' ? config.hint : '',
@@ -227,6 +233,7 @@ function mount(container, config = {}, options = {}) {
   let runToken = 0;
   let failedRuns = 0;
   let errorLine = 0;
+  let ranActions = 0;
 
   const isObstacle = (col, row) => cfg.obstacles.some((item) => item.col === col && item.row === row);
   const cellX = (col) => ((col + 0.5) / cfg.cols) * 100;
@@ -251,22 +258,23 @@ function mount(container, config = {}, options = {}) {
     `<div class="pg-obstacle" style="--x:${cellX(item.col)}%;--y:${cellY(item.row)}%;" aria-hidden="true"><i></i></div>`
   )).join('');
 
-  const keysHTML = TYPEIT_KEYS.map((key) => {
+  const keys = cfg.allowScore ? TYPEIT_KEYS.concat(SCORE_KEYS) : TYPEIT_KEYS;
+  const keysHTML = keys.map((key) => {
     const hidden = (key.needsRepeat && !cfg.allowRepeat) || (key.needsCommands && !cfg.allowCommands);
     return `<button type="button" class="pg-palette-btn pg-tone--${key.tone} ti-key" data-ti-key="${key.word}"${hidden ? ' hidden' : ''} aria-label="Insert ${key.label.toLowerCase()}">${Art.icon(key.icon)}<span>${key.label}</span></button>`;
   }).join('');
 
   const codeId = `ti-code-${cfg.id}`;
-  const placeholder = cfg.allowCommands
-    ? 'teach go\nmove 3\nend\ngo\ngo'
-    : (cfg.allowRepeat ? 'repeat 3\nmove\nend' : 'move 3');
+  const placeholder = cfg.allowScore
+    ? 'set score 0\nadd 1 to score\nrepeat until score 3\nmove\nadd 1 to score\nend'
+    : (cfg.allowCommands ? 'teach go\nmove 3\nend\ngo\ngo' : (cfg.allowRepeat ? 'repeat 3\nmove\nend' : 'move 3'));
 
   const root = document.createElement('div');
   root.className = 'pg ti';
   root.dataset.tiId = cfg.id;
   root.innerHTML = `
     <div class="pg-head">
-      <span class="pg-title">${Art.icon('code')}<span>${cfg.allowCommands ? 'Command Code Pad' : 'Type It Code Pad'}</span></span>
+      <span class="pg-title">${Art.icon('code')}<span>${cfg.allowScore ? 'Score Code Pad' : (cfg.allowCommands ? 'Command Code Pad' : 'Type It Code Pad')}</span></span>
       <span class="pg-badge" data-ti-badge></span>
     </div>
     <div class="pg-stage" data-ti-stage>
@@ -287,6 +295,7 @@ function mount(container, config = {}, options = {}) {
     <div class="ti-code-wrap">
       <div class="ti-code-head">
         <label class="pg-label" for="${escapeAttr(codeId)}">Your code</label>
+        ${cfg.allowScore ? scorePanelHTML(cfg.targetScore) : ''}
         <button type="button" class="pg-clear" data-ti-action="clear">${Art.icon('trash')}<span>Clear</span></button>
       </div>
       <div class="ti-editor">
@@ -319,6 +328,8 @@ function mount(container, config = {}, options = {}) {
   const resetBtn = root.querySelector('[data-ti-action="reset"]');
   const clearBtn = root.querySelector('[data-ti-action="clear"]');
   const keyBtns = Array.from(root.querySelectorAll('[data-ti-key]'));
+  const score = createScore();
+  const scoreEl = root.querySelector('[data-ti-score]');
 
   textarea.value = saved && typeof saved.code === 'string' ? saved.code.slice(0, MAX_CODE_LENGTH) : cfg.starter;
 
@@ -402,9 +413,10 @@ function mount(container, config = {}, options = {}) {
     for (const button of keyBtns) button.disabled = isRunning;
     root.classList.toggle('is-running', isRunning);
     boardEl.setAttribute('aria-busy', isRunning ? 'true' : 'false');
+    const goalText = cfg.allowScore ? `Star + score ${cfg.targetScore}` : 'Reach the star';
     badgeEl.innerHTML = everSolved
       ? `<span class="pg-badge-inner pg-badge-inner--solved">${Art.icon('check')}<span>Star reached!</span></span>`
-      : `<span class="pg-badge-inner">${Art.icon('target')}<span>Reach the star</span></span>`;
+      : `<span class="pg-badge-inner">${Art.icon('target')}<span>${goalText}</span></span>`;
   }
 
   function persist() {
@@ -465,6 +477,8 @@ function mount(container, config = {}, options = {}) {
     bot = { ...startBot };
     placeBolt({ instant: true });
     clearTrail();
+    score.reset();
+    renderScore(scoreEl, 0, cfg.targetScore);
     boltEl.classList.remove('is-bump', 'is-cheer', 'is-hopping');
     hideHint();
     Sound.play('click');
@@ -480,6 +494,8 @@ function mount(container, config = {}, options = {}) {
     bot = { ...startBot };
     placeBolt({ instant: true });
     clearTrail();
+    score.reset();
+    renderScore(scoreEl, 0, cfg.targetScore);
     boltEl.classList.remove('is-bump', 'is-cheer', 'is-hopping');
     setStatus(everSolved ? 'Back at the start. Press Run to go again!' : 'Back at the start. Press Run when your code is ready!', '');
     Sound.play('click');
@@ -504,6 +520,10 @@ function mount(container, config = {}, options = {}) {
   async function runNodes(nodes, token, stepDelay, commands = null, depth = 0) {
     for (const node of nodes) {
       if (destroyed || token !== runToken) return { type: 'cancelled' };
+      if (SCORE_PRIMITIVES.has(node.type)) {
+        ranActions += 1;
+        if (ranActions > MAX_ACTIONS) return { type: 'too-long', message: 'This code does too much. Use fewer steps, repeats or calls and try again.' };
+      }
       if (node.type === 'move') {
         const [dc, dr] = DIRS[bot.facing];
         const nextCol = bot.col + dc;
@@ -530,6 +550,11 @@ function mount(container, config = {}, options = {}) {
         placeBolt();
         Sound.play('turn');
         await wait(Math.max(140, Math.round(stepDelay * 0.72)));
+      } else if (node.type === 'set' || node.type === 'add') {
+        await stepScore(node, score, scoreEl, cfg.targetScore, stepDelay, wait, Sound);
+      } else if (node.type === 'repeat-until') {
+        const stop = await runUntilNode(node, score, () => runNodes(node.body, token, stepDelay, commands, depth));
+        if (stop) return stop;
       } else if (node.type === 'repeat') {
         for (let count = 0; count < node.count; count += 1) {
           const outcome = await runNodes(node.body, token, stepDelay, commands, depth);
@@ -578,7 +603,10 @@ function mount(container, config = {}, options = {}) {
   async function handleRun() {
     if (isRunning || destroyed) return;
     errorLine = 0;
-    const parsed = parseProgram(textarea.value, { allowRepeat: cfg.allowRepeat, allowCommands: cfg.allowCommands });
+    score.reset();
+    renderScore(scoreEl, 0, cfg.targetScore);
+    ranActions = 0;
+    const parsed = parseProgram(textarea.value, { allowRepeat: cfg.allowRepeat, allowCommands: cfg.allowCommands, allowScore: cfg.allowScore });
     if (!parsed.ok) {
       errorLine = parsed.line || 0;
       syncEditor();
@@ -611,15 +639,17 @@ function mount(container, config = {}, options = {}) {
     const stepDelay = Math.max(170, Math.min(400, 2300 / Math.max(1, parsed.actions.length)));
     const ran = await runNodes(parsed.program, token, stepDelay, parsed.commands);
     if (destroyed || token !== runToken || (ran && ran.type === 'cancelled')) return;
-    const outcome = ran || { type: 'done', solved: bot.col === cfg.goal.col && bot.row === cfg.goal.row };
+    const outcome = ran || { type: 'done' };
 
     isRunning = false;
-    if (outcome.type === 'bump') {
-      Sound.play('bump');
-      boltEl.classList.add('is-bump');
-      window.setTimeout(() => {
-        if (!destroyed) boltEl.classList.remove('is-bump');
-      }, 450);
+    if (outcome.type !== 'done') {
+      Sound.play(outcome.type === 'bump' ? 'bump' : 'oops');
+      if (outcome.type === 'bump') {
+        boltEl.classList.add('is-bump');
+        window.setTimeout(() => {
+          if (!destroyed) boltEl.classList.remove('is-bump');
+        }, 450);
+      }
       setStatus(outcome.message, 'warn');
       failedRuns += 1;
       maybeShowHint();
@@ -627,13 +657,14 @@ function mount(container, config = {}, options = {}) {
       return;
     }
 
-    if (outcome.solved) {
+    const verdict = judgeRun({ atGoal: bot.col === cfg.goal.col && bot.row === cfg.goal.row, score: score.get(), target: cfg.targetScore, allowScore: cfg.allowScore });
+    if (verdict.win) {
       finishWin();
       return;
     }
 
     Sound.play('oops');
-    setStatus('Not quite yet! Bolt did not land on the star. Change your code and press Run again.', 'warn');
+    setStatus(verdict.message, 'warn');
     failedRuns += 1;
     maybeShowHint();
     updateControls();
@@ -646,7 +677,7 @@ function mount(container, config = {}, options = {}) {
     const keyBtn = event.target.closest('[data-ti-key]');
     if (keyBtn) {
       if (keyBtn.disabled) return;
-      const key = TYPEIT_KEYS.find((item) => item.word === keyBtn.dataset.tiKey);
+      const key = keys.find((item) => item.word === keyBtn.dataset.tiKey);
       if (key) insertWord(key.insert);
       return;
     }
@@ -675,6 +706,7 @@ function mount(container, config = {}, options = {}) {
   /* ---------------- Start ---------------- */
 
   placeBolt({ instant: true });
+  renderScore(scoreEl, 0, cfg.targetScore);
   syncEditor();
   if (everSolved) setStatus('Star reached! Press Run to watch it again.', 'success');
   else setStatus('Type your code, then press Run!', '');

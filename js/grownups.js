@@ -16,6 +16,7 @@ import {
   getWorldsWithLessons,
 } from './lessons.js';
 import { Art } from './art.js';
+import { Character } from './character.js';
 import { Sound } from './audio.js';
 import { Speech } from './speech.js';
 import { UI } from './ui.js';
@@ -448,7 +449,7 @@ function childCardHTML(profile) {
   const profileId = escapeAttr(profile.id);
   return `<article class="child-card child-card--${escapeAttr(profile.color)}" aria-labelledby="child-${profileId}-title">
     <header class="child-head">
-      <span class="child-avatar">${Art.avatar(profile.avatar)}</span>
+      <span class="child-avatar">${Character.svg(profile.look)}</span>
       <div class="child-title-wrap">
         <h3 id="child-${profileId}-title">${escapeHTML(profile.name)}</h3>
         <p class="child-buddy">Buddy: ${escapeHTML(avatarLabel(profile.avatar))}</p>
@@ -528,7 +529,7 @@ function certificateHTML(profile, report) {
       <p class="cert-given">This certificate is proudly given to</p>
       <p class="cert-name">${escapeHTML(profile.name)}</p>
       <div class="cert-buddy">
-        <span class="cert-buddy-art">${Art.avatar(profile.avatar)}</span>
+        <span class="cert-buddy-art">${Character.svg(profile.look)}</span>
         <span class="cert-buddy-label">Buddy: ${escapeHTML(avatarLabel(profile.avatar))}</span>
       </div>
       <p class="cert-words">For finishing <strong>${summary.completed} ${lessonsWord}</strong> and earning <strong>${summary.stars} ${starsWord}</strong> in Code Quest.</p>
@@ -583,7 +584,7 @@ function renderPanel({ scroll = true } = {}) {
   const cards = players.map((profile) => childCardHTML(profile)).join('');
   const progressBody = cards
     ? `<div class="panel-progress-grid">${cards}</div>`
-    : '<p class="panel-empty">No players yet. Add a player on the home screen to start a quest.</p>';
+    : '<p class="panel-empty">No players yet. Make a character on the home screen to start a quest.</p>';
 
   root.innerHTML = `<section class="view grownups-view">
     <header class="grownups-topbar">

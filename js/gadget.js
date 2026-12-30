@@ -819,7 +819,7 @@ function mount(container, config = {}, options = {}) {
     const info = computeInfo();
     const nextMet = goalFn(info);
     const justMet = nextMet && !met;
-    if (nextMet) met = true;
+    met = nextMet;
     info.met = met;
     if (justMet && !initial) {
       Sound.play('star');
@@ -835,7 +835,6 @@ function mount(container, config = {}, options = {}) {
   }
 
   function afterEdit() {
-    ran = false;
     persist();
     evaluate();
   }

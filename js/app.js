@@ -22,12 +22,15 @@ import { Sound } from './audio.js';
 import { Speech } from './speech.js';
 import { UI } from './ui.js';
 import { LessonEngine } from './lesson-engine.js';
+import { Arcade } from './arcade.js';
 
 const { escapeHTML, escapeAttr } = UI;
 
 let appEl = null;
 let currentView = 'home';
 let currentEngine = null;
+let currentArcade = null;
+let arcadeReturn = '#/home';
 let activeProfileId = null;
 let resizeTimer = 0;
 
@@ -52,6 +55,7 @@ function parseRoute() {
   const raw = window.location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (raw === '' || raw === 'home') return { name: 'home', needsHomeFix: raw !== 'home' };
   if (raw === 'map') return { name: 'map' };
+  if (raw === 'arcade') return { name: 'arcade' };
   const match = raw.match(/^lesson\/([a-zA-Z0-9_-]+)$/);
   if (match) return { name: 'lesson', lessonId: match[1] };
   return { name: 'home', needsHomeFix: true };
@@ -78,8 +82,36 @@ function cleanupView() {
     currentEngine.destroy();
     currentEngine = null;
   }
+  if (currentArcade) {
+    currentArcade.destroy();
+    currentArcade = null;
+  }
   UI.closeModal(null);
   Speech.stop();
+}
+
+/* ---------------- Arcade ---------------- */
+
+function arcadeBannerHTML(extraClass = '') {
+  return `<a class="arcade-banner ${extraClass}" href="#/arcade" data-action="open-arcade" aria-label="Bit’s Arcade: play 5 quick coding games">
+    <span class="arcade-banner__icon" aria-hidden="true">${Art.icon('gamepad')}</span>
+    <span class="arcade-banner__text">
+      <span class="arcade-banner__title">Bit’s Arcade</span>
+      <span class="arcade-banner__sub">5 quick coding games. Tap to play!</span>
+    </span>
+    <span class="arcade-banner__go" aria-hidden="true">${Art.icon('play')}</span>
+  </a>`;
+}
+
+function renderArcade() {
+  currentView = 'arcade';
+  const profile = getProfileMeta(activeProfileId || '');
+  const goMap = arcadeReturn === '#/map' && Boolean(profile);
+  currentArcade = Arcade.mount(appEl, {
+    profileId: profile ? profile.id : null,
+    exitLabel: goMap ? 'Back to the quest map' : 'Back to home',
+    onExit: () => navigate(goMap ? '#/map' : '#/home'),
+  });
 }
 
 /* ---------------- Home ---------------- */
@@ -131,6 +163,7 @@ function renderHome() {
           <span class="hero-bubble__text">Pick your name and let’s start coding.</span>
         </div>
       </div>
+      ${arcadeBannerHTML('arcade-banner--home')}
       <section class="profiles" aria-labelledby="profiles-title">
         <h2 class="profiles-title" id="profiles-title">Who’s coding today?</h2>
         <div class="profile-list">${cards}</div>
@@ -264,6 +297,7 @@ function renderMap(profileId) {
           </div>
         </div>
       </div>
+      ${arcadeBannerHTML('arcade-banner--map')}
       <div class="worlds">${worlds.map((world) => worldHTML(world, profileId)).join('')}</div>
       <div class="map-footer">
         <div class="map-footer-mascot" aria-hidden="true">${Art.mascot()}</div>
@@ -340,6 +374,11 @@ function renderRoute() {
     return;
   }
 
+  if (route.name === 'arcade') {
+    renderArcade();
+    return;
+  }
+
   if (route.needsHomeFix) replaceRoute('#/home');
   renderHome();
 }
@@ -351,6 +390,13 @@ function handleAppClick(event) {
   const target = event.target.closest('[data-action]');
   if (!target || !appEl.contains(target)) return;
   const action = target.dataset.action;
+
+  if (action === 'open-arcade') {
+    arcadeReturn = currentView === 'map' ? '#/map' : '#/home';
+    Sound.unlock();
+    Sound.play('pop');
+    return;
+  }
 
   if (action === 'pick-profile') {
     const profile = getProfileMeta(target.dataset.profile);

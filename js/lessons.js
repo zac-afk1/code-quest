@@ -32,12 +32,13 @@ import * as part12 from './parts/practice-fixit.js';
 import * as part13 from './parts/world4-more.js';
 import * as part14 from './parts/world3-more.js';
 import * as part15 from './parts/world6-typeit-2.js';
+import * as part16 from './parts/world8-commands.js';
 
 /* Extra lesson content lives in js/parts/*.js so several chats can work at
    the same time without editing this file. A part file exports `lessons`
    (same shape as below). A part lesson whose id matches a lesson
    below replaces it. */
-const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15];
+const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16];
 
 export const WORLDS = [
   {
@@ -95,6 +96,14 @@ export const WORLDS = [
     tagline: 'Build a tiny game of your own and play it.',
     icon: 'gamepad',
     theme: 'plum',
+  },
+  {
+    id: 'make-a-command',
+    number: 8,
+    title: 'Make a Command',
+    tagline: 'Teach Bit new words and use them again and again.',
+    icon: 'list',
+    theme: 'mint',
   },
 ];
 

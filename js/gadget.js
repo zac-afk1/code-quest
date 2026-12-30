@@ -235,6 +235,70 @@ const GADGETS = {
 /* ------------------------------------------------------------------ */
 
 let blockCounter = 0;
+let codePanelCounter = 0;
+const SEE_CODE_KEY = 'codeQuest.seecode.v1';
+const CODE_EMPTY = 'Your code will show here.';
+
+function readSeeCode() {
+  try {
+    return window.localStorage.getItem(SEE_CODE_KEY) === '1';
+  } catch (error) {
+    return false;
+  }
+}
+
+function writeSeeCode(on) {
+  try {
+    window.localStorage.setItem(SEE_CODE_KEY, on ? '1' : '0');
+  } catch (error) {
+    // Private mode or full storage: the toggle still works this session.
+  }
+}
+
+/** Real code for one flat block. Returns the next block index. */
+function codeBlockAt(blocks, index, depth, lines) {
+  const block = blocks[index];
+  if (!block) return index + 1;
+  const pad = '  '.repeat(depth);
+  if (block.type === 'say') lines.push(`${pad}say("hi")`);
+  else if (block.type === 'sound') lines.push(`${pad}playSound()`);
+  else if (block.type === 'color') lines.push(`${pad}setColour()`);
+  else if (block.type === 'count') lines.push(`${pad}count = count + 1`);
+  else if (block.type === 'wait') lines.push(`${pad}wait()`);
+  else if (block.type === 'repeat') {
+    lines.push(`${pad}repeat (${block.times}) {`);
+    let next = index + 1;
+    if (next < blocks.length && blocks[next] && blocks[next].type !== 'tap') {
+      next = codeBlockAt(blocks, next, depth + 1, lines);
+    }
+    lines.push(`${pad}}`);
+    return next;
+  }
+  return index + 1;
+}
+
+/** Real code lines for the gadget blocks. Repeat wraps the block under it. */
+function codeForBlocks(program) {
+  const lines = [];
+  let index = 0;
+  let guard = 0;
+  while (index < program.length && guard < 64) {
+    guard += 1;
+    const block = program[index];
+    if (block && block.type === 'tap') {
+      lines.push('when tapped {');
+      index += 1;
+      while (index < program.length && guard < 64) {
+        guard += 1;
+        index = codeBlockAt(program, index, 1, lines);
+      }
+      lines.push('}');
+    } else {
+      index = codeBlockAt(program, index, 0, lines);
+    }
+  }
+  return lines;
+}
 
 function makeId() {
   blockCounter += 1;
@@ -385,6 +449,9 @@ function mount(container, config = {}, options = {}) {
   let destroyed = false;
   let runToken = 0;
   let bubbleTimer = 0;
+  let seeCode = readSeeCode();
+  codePanelCounter += 1;
+  const codePanelId = `gadget-code-${builderId}-${codePanelCounter}`;
   const timeouts = new Set();
 
   /* ---------------- Static markup ---------------- */
@@ -434,6 +501,12 @@ function mount(container, config = {}, options = {}) {
             <span class="gadget-blockcount" data-g-blockcount>0 blocks</span>
           </div>
           <ol class="gadget-program" data-g-program></ol>
+          <button type="button" class="pg-code-toggle gadget-code-toggle" data-g-action="toggle-code" aria-expanded="false" aria-controls="${codePanelId}">
+            ${Art.icon('code')}<span data-g-code-toggle>See the code</span>
+          </button>
+          <div class="pg-code gadget-code" id="${codePanelId}" data-g-code hidden>
+            <pre class="pg-code-pre"><code data-g-code-text></code></pre>
+          </div>
         </div>
       </div>
     </div>`;
@@ -457,6 +530,10 @@ function mount(container, config = {}, options = {}) {
   const fullNoteEl = root.querySelector('[data-g-full-note]');
   const blockCountEl = root.querySelector('[data-g-blockcount]');
   const programEl = root.querySelector('[data-g-program]');
+  const codeToggleEl = root.querySelector('[data-g-action="toggle-code"]');
+  const codeToggleLabelEl = root.querySelector('[data-g-code-toggle]');
+  const codePanelEl = root.querySelector('[data-g-code]');
+  const codeTextEl = root.querySelector('[data-g-code-text]');
 
   const currentGadget = () => GADGETS[gadgetId] || GADGETS.pet;
 
@@ -688,6 +765,26 @@ function mount(container, config = {}, options = {}) {
     </li>`;
   }
 
+  function updateCode() {
+    const lines = codeForBlocks(program);
+    const empty = lines.length === 0;
+    codeTextEl.textContent = empty ? CODE_EMPTY : lines.join('\n');
+    codePanelEl.dataset.empty = empty ? 'true' : 'false';
+  }
+
+  function renderCodeToggle() {
+    codeToggleLabelEl.textContent = seeCode ? 'Hide code' : 'See the code';
+    codeToggleEl.setAttribute('aria-expanded', seeCode ? 'true' : 'false');
+    codeToggleEl.classList.toggle('is-on', seeCode);
+    codePanelEl.hidden = !seeCode;
+  }
+
+  function toggleCode() {
+    seeCode = !seeCode;
+    writeSeeCode(seeCode);
+    renderCodeToggle();
+  }
+
   function renderProgram() {
     if (!program.length) {
       programEl.innerHTML = `<li class="gadget-empty">${Art.icon('plus')}<span>No blocks yet. Tap a block above to add it!</span></li>`;
@@ -696,6 +793,7 @@ function mount(container, config = {}, options = {}) {
     }
     blockCountEl.textContent = `${program.length} block${program.length === 1 ? '' : 's'}`;
     root.classList.toggle('is-full', program.length >= MAX_BLOCKS);
+    updateCode();
   }
 
   function renderChecks(info) {
@@ -949,7 +1047,8 @@ function mount(container, config = {}, options = {}) {
 
     const actionBtn = event.target.closest('[data-g-action]');
     if (!actionBtn || actionBtn.disabled) return;
-    if (actionBtn.dataset.gAction === 'play') handlePlay();
+    if (actionBtn.dataset.gAction === 'toggle-code') toggleCode();
+    else if (actionBtn.dataset.gAction === 'play') handlePlay();
     else if (actionBtn.dataset.gAction === 'reset') resetGadget();
   }
 
@@ -962,6 +1061,7 @@ function mount(container, config = {}, options = {}) {
   hideBubble();
   setStatus('Pick a gadget, add blocks, then press Play!', '');
   evaluate({ initial: true });
+  renderCodeToggle();
 
   return {
     destroy() {

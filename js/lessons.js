@@ -182,6 +182,7 @@ const BASE_LESSONS = [
           maxRepeat: 5,
           winText: 'You did it! Bolt reached the star!',
           hint: 'Move 3 times, turn left, then move 2 times. Try Repeat 3 × Move!',
+          par: 5,
           ariaLabel: 'A 5 by 5 garden grid. Bolt starts on the left side, facing right. The star is near the top, right of center.',
         },
       },

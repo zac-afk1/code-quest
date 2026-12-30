@@ -281,7 +281,8 @@
 .coin-jar{flex-basis:38%}
 }
 @media (min-width:1024px){.home-main > .arcade-banner{grid-row:2;grid-column:1 / -1;max-width:none;margin:0}
-.home-main > .arcade-banner.badges-banner{grid-row:3;grid-column:1 / -1;max-width:none;margin:0}
+.home-main > .arcade-banner.badges-banner{grid-row:3;grid-column:1 / 2;max-width:none;margin:0}
+.home-main > .arcade-banner.builder-banner{grid-row:3;grid-column:2 / 3;max-width:none;margin:0}
 .home-main > .profiles{grid-row:4}
 .arcade-banner--map{max-width:640px;margin:0 0 24px 2px}
 .arcade-topbar{padding:calc(20px + var(--safe-top)) max(24px,calc(50% - 528px)) 8px}

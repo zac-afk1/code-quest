@@ -386,6 +386,7 @@ export const lessons = [
           maxBlocks: 24,
           winText: 'You did it! You saw the rock and found the star!',
           hint: 'Move 1 time. The rock is ahead, so turn left. Move 4 times, turn right, then move 3 times.',
+          par: 5,
           ariaLabel: 'A 5 by 5 garden grid. Bolt starts in the bottom left corner, facing right. A rock sits two cells ahead. The star is in the top right corner.',
         },
       },

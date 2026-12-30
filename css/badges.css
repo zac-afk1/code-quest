@@ -1,0 +1,817 @@
+/* ==========================================================================
+   Code Quest — Badge Shelf (badges.html)
+   Loaded after css/style.css. All classes start with badges-, badge-, kid- or
+   are scoped under .badges-view / .badges-body so the shared look stays safe.
+   Phone first (390 px), then tablet, desktop and 1280 px.
+   ========================================================================== */
+
+.badges-body {
+  background: #f4f5e9;
+}
+
+.badges-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.badges-view {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(36px + var(--safe-bottom));
+  background: linear-gradient(180deg, #3fa9f6 0px, #72ccff 150px, #b7e9ff 270px, #f4f5e9 430px, #f4f5e9 100%);
+  overflow: hidden;
+}
+
+/* ---------- Top bar ---------- */
+
+.badges-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(12px + var(--safe-top)) 16px 8px;
+}
+
+.badges-topbar .btn--ghost {
+  min-height: 48px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3px 0 rgba(34, 48, 79, 0.24);
+}
+
+.badges-topbar .eyebrow .icon {
+  color: var(--yellow-deep);
+}
+
+/* ---------- Head ---------- */
+
+.badges-main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 4px 16px 0;
+  outline: none;
+}
+
+.badges-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 2px 12px;
+}
+
+.badges-head__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.badges-title {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: clamp(2rem, 9.4vw, 2.9rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow:
+    0 5px 0 var(--ink),
+    -3px -2px 0 var(--ink),
+    3px -2px 0 var(--ink),
+    -3px 2px 0 var(--ink),
+    3px 2px 0 var(--ink),
+    -4px 0 0 var(--ink),
+    4px 0 0 var(--ink),
+    0 -3px 0 var(--ink),
+    0 3px 0 var(--ink);
+}
+
+.badges-sub {
+  max-width: 430px;
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.badges-head__buddy {
+  flex: 0 0 66px;
+  width: 66px;
+  height: 66px;
+  margin-bottom: -6px;
+  filter: drop-shadow(0 4px 0 rgba(34, 48, 79, 0.18));
+  transform: rotate(4deg);
+}
+
+.badges-head__buddy .art {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Board: kid picker + progress ---------- */
+
+.badges-board {
+  padding: 14px 14px 16px;
+  border: 3.5px solid var(--ink);
+  border-radius: 26px;
+  background: #fffdf7;
+  box-shadow: 0 6px 0 rgba(34, 48, 79, 0.16), 0 14px 26px rgba(34, 48, 79, 0.1);
+}
+
+.badges-pick__label {
+  margin: 0 2px 8px;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.badges-kids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kid-btn {
+  --kid-soft: #fff0e2;
+  --kid-accent: #ff8a3d;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 52px;
+  max-width: 100%;
+  padding: 4px 15px 4px 5px;
+  border: 3px solid rgba(34, 48, 79, 0.28);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.1;
+  text-align: left;
+  box-shadow: 0 3px 0 rgba(34, 48, 79, 0.16);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.kid-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(34, 48, 79, 0.16);
+}
+
+.kid-btn__avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+}
+
+.kid-btn__avatar .art {
+  width: 100%;
+  height: 100%;
+}
+
+.kid-btn__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kid-btn[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--kid-soft);
+  box-shadow: 0 4px 0 var(--kid-accent);
+}
+
+.kid-btn--coral { --kid-soft: #fff0e2; --kid-accent: #ff8a3d; }
+.kid-btn--teal { --kid-soft: #e3faf5; --kid-accent: #23c7b8; }
+.kid-btn--purple { --kid-soft: #f0ebff; --kid-accent: #8467ff; }
+.kid-btn--blue { --kid-soft: #e6f1ff; --kid-accent: #3d8bff; }
+.kid-btn--green { --kid-soft: #e4f9ec; --kid-accent: #2fbf7a; }
+.kid-btn--pink { --kid-soft: #ffecf4; --kid-accent: #ff8fb8; }
+
+.badges-progress {
+  margin-top: 12px;
+  padding: 12px 12px 13px;
+  border: 2.5px solid rgba(34, 48, 79, 0.14);
+  border-radius: 18px;
+  background: #f4f9ff;
+}
+
+.badges-progress__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-bottom: 9px;
+}
+
+.badges-count {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+.badges-count strong {
+  display: inline-block;
+  margin-right: 2px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.badges-cheer {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.badges-bar {
+  height: 20px;
+  background: #e6ecf3;
+}
+
+/* ---------- Party banner for new badges ---------- */
+
+.badges-party {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fff8d9 0%, #ffeaa6 100%);
+  box-shadow: 0 5px 0 var(--yellow-deep), 0 12px 20px rgba(34, 48, 79, 0.1);
+  animation: badgePartyIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.badges-party__arts {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding-left: 8px;
+}
+
+.badges-party__art {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  filter: drop-shadow(0 3px 0 rgba(34, 48, 79, 0.16));
+}
+
+.badges-party__art + .badges-party__art {
+  margin-left: -14px;
+}
+
+.badges-party__art .badge-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.badges-party__copy {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.badges-party__kicker {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--coral-deep);
+}
+
+.badges-party__title {
+  margin: 1px 0 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 1.24rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.badges-party__text {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+/* ---------- Shelf grid ---------- */
+
+.badges-shelf {
+  margin-top: 16px;
+}
+
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge-card {
+  --b-bg: #eef2f6;
+  --b-accent: #94a3b8;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 10px 13px;
+  border: 3px solid rgba(34, 48, 79, 0.3);
+  border-radius: 22px;
+  background: #f1f3f6;
+  color: var(--ink-soft);
+  text-align: center;
+  box-shadow: 0 4px 0 rgba(34, 48, 79, 0.12);
+}
+
+.badge-card--earned {
+  border-color: var(--ink);
+  background: var(--b-bg);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--b-accent), 0 10px 18px rgba(34, 48, 79, 0.08);
+}
+
+.badge-card__top {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 9px;
+}
+
+.badge-card__art {
+  display: block;
+  width: 104px;
+  max-width: 82%;
+  aspect-ratio: 1 / 1;
+}
+
+.badge-card__art .badge-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.badge-card--locked .badge-card__art {
+  filter: grayscale(1) contrast(0.92);
+  opacity: 0.5;
+}
+
+.badge-card__seal,
+.badge-card__lock {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.badge-card__seal {
+  border: 2.5px solid var(--ink);
+  background: #5fe0a4;
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.badge-card__lock {
+  border: 2.5px solid rgba(34, 48, 79, 0.3);
+  background: #e3e7ec;
+  color: rgba(34, 48, 79, 0.58);
+}
+
+.badge-card__seal .icon,
+.badge-card__lock .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.badge-card__new {
+  position: absolute;
+  top: -12px;
+  left: -6px;
+  z-index: 2;
+  padding: 2px 8px 3px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 var(--ink);
+  transform: rotate(-8deg);
+  animation: badgeNewWiggle 1.6s ease-in-out infinite;
+}
+
+.badge-card__name {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 1.06rem;
+  line-height: 1.12;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.badge-card--locked .badge-card__name {
+  color: var(--ink-soft);
+}
+
+.badge-card__note,
+.badge-card__how {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.badge-card__note {
+  color: var(--ink-soft);
+}
+
+.badge-card__how {
+  color: var(--ink-soft);
+}
+
+.badge-card__meter {
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 0 0;
+  padding: 2px 10px 3px;
+  border: 2px solid rgba(34, 48, 79, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.badge-card--earned .badge-card__meter {
+  border-color: var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(34, 48, 79, 0.14);
+}
+
+.badge-card.is-new {
+  animation: badgePop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.badge-card.is-new .badge-card__art {
+  animation: badgeGlow 1.8s ease-in-out 0.6s infinite;
+}
+
+/* ---------- Empty state ---------- */
+
+.badges-empty {
+  margin-top: 8px;
+  padding: 22px 18px 24px;
+  border: 3.5px solid var(--ink);
+  border-radius: 28px;
+  background: var(--cream);
+  text-align: center;
+  box-shadow: 0 7px 0 rgba(34, 48, 79, 0.22), 0 20px 36px rgba(34, 48, 79, 0.16);
+}
+
+.badges-empty__mascot {
+  width: 116px;
+  margin: 0 auto 4px;
+}
+
+.badges-empty__shelf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 4px;
+}
+
+.badges-empty__shelf .badge-art {
+  display: block;
+  width: 74px;
+  height: 74px;
+  filter: grayscale(1) contrast(0.92);
+  opacity: 0.5;
+}
+
+.badges-empty__title {
+  margin: 6px 0 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 6.8vw, 2rem);
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.badges-empty__text {
+  max-width: 350px;
+  margin: 8px auto 18px;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.badges-empty__go {
+  min-height: 54px;
+  padding: 10px 22px;
+  font-size: 1.08rem;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes badgePartyIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes badgePop {
+  0% { opacity: 0.4; transform: scale(0.86) rotate(-3deg); }
+  70% { opacity: 1; transform: scale(1.05) rotate(1.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes badgeGlow {
+  0%, 100% { transform: rotate(-4deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.06); }
+}
+
+@keyframes badgeNewWiggle {
+  0%, 100% { transform: rotate(-8deg) scale(1); }
+  50% { transform: rotate(-4deg) scale(1.08); }
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 600px) {
+  .badges-topbar {
+    padding: calc(16px + var(--safe-top)) 24px 10px;
+  }
+
+  .badges-main {
+    padding: 8px 24px 0;
+  }
+
+  .badges-head {
+    margin: 4px 4px 16px;
+  }
+
+  .badges-head__buddy {
+    flex-basis: 86px;
+    width: 86px;
+    height: 86px;
+    margin-bottom: -10px;
+  }
+
+  .badges-sub {
+    font-size: 1rem;
+  }
+
+  .badges-board {
+    padding: 16px 18px 18px;
+  }
+
+  .kid-btn {
+    min-height: 54px;
+    padding: 5px 18px 5px 6px;
+    font-size: 1.04rem;
+  }
+
+  .kid-btn__avatar {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .badges-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .badge-card {
+    padding: 18px 12px 15px;
+    border-radius: 24px;
+  }
+
+  .badge-card__art {
+    width: 116px;
+  }
+
+  .badge-card__name {
+    font-size: 1.14rem;
+  }
+
+  .badge-card__note,
+  .badge-card__how {
+    font-size: 0.84rem;
+  }
+
+  .badges-party {
+    gap: 16px;
+    padding: 14px 18px;
+  }
+
+  .badges-party__art {
+    flex-basis: 68px;
+    width: 68px;
+    height: 68px;
+  }
+
+  .badges-party__title {
+    font-size: 1.45rem;
+  }
+
+  .badges-party__text {
+    font-size: 0.9rem;
+  }
+
+  .badges-empty {
+    padding: 30px 24px 30px;
+  }
+
+  .badges-empty__mascot {
+    width: 140px;
+  }
+
+  .badges-empty__shelf .badge-art {
+    width: 92px;
+    height: 92px;
+  }
+}
+
+/* ---------- Small desktop (1024 px and up) ---------- */
+
+@media (min-width: 1024px) {
+  .badges-head {
+    margin: 10px 4px 20px;
+  }
+
+  .badges-title {
+    font-size: 3.2rem;
+  }
+
+  .badges-head__buddy {
+    flex-basis: 104px;
+    width: 104px;
+    height: 104px;
+    margin-bottom: -14px;
+  }
+
+  .badges-sub {
+    font-size: 1.04rem;
+  }
+
+  .badges-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 16px 28px;
+    padding: 18px 24px;
+  }
+
+  .badges-progress {
+    margin-top: 0;
+  }
+
+  .badges-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .badge-card {
+    padding: 20px 14px 17px;
+  }
+
+  .badge-card__art {
+    width: 124px;
+  }
+
+  .badge-card__name {
+    font-size: 1.2rem;
+  }
+
+  .badge-card__seal,
+  .badge-card__lock {
+    width: 32px;
+    height: 32px;
+  }
+
+  .badge-card__seal .icon,
+  .badge-card__lock .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .badges-shelf {
+    margin-top: 20px;
+  }
+}
+
+/* ---------- Desktop (1280 px and up) ---------- */
+
+@media (min-width: 1280px) {
+  .badges-topbar,
+  .badges-main {
+    max-width: 1180px;
+  }
+
+  .badges-title {
+    font-size: 3.4rem;
+  }
+
+  .badges-grid {
+    gap: 22px;
+  }
+
+  .badge-card__art {
+    width: 136px;
+  }
+}
+
+/* ---------- Very small phones ---------- */
+
+@media (max-width: 350px) {
+  .badges-head__buddy {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+  }
+
+  .badge-card {
+    padding: 14px 8px 11px;
+  }
+
+  .badge-card__art {
+    width: 88px;
+  }
+
+  .badge-card__name {
+    font-size: 0.98rem;
+  }
+
+  .kid-btn {
+    font-size: 0.94rem;
+  }
+}
+
+/* ---------- Hover (mouse only) ---------- */
+
+@media (hover: hover) and (min-width: 720px) {
+  .kid-btn:hover:not([aria-pressed="true"]) {
+    border-color: rgba(34, 48, 79, 0.55);
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .kid-btn[aria-pressed="true"]:hover {
+    filter: brightness(1.02);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .badges-party,
+  .badge-card.is-new,
+  .badge-card.is-new .badge-card__art,
+  .badge-card__new {
+    animation: none;
+  }
+
+  .kid-btn:hover:not([aria-pressed="true"]) {
+    transform: none;
+  }
+}

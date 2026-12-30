@@ -13,6 +13,7 @@
 
 import { getProfileMeta } from './config.js';
 import { Art } from './art.js';
+import { Character } from './character.js';
 import { Sound } from './audio.js';
 import { Celebrate } from './celebrate.js';
 import { UI } from './ui.js';
@@ -235,7 +236,7 @@ export const Arcade = {
     const playerId = knownProfile ? knownProfile.id : 'guest';
     const profile = knownProfile;
     const playerName = profile ? profile.name : 'Player';
-    const avatar = profile ? Art.avatar(profile.avatar) : Art.icon('gamepad');
+    const avatar = profile ? Character.svg(profile.look) : Art.icon('gamepad');
     const store = readStore();
 
     let stageEl = null;

@@ -13,6 +13,7 @@ import {
   getLessonNumber,
   getTotalStars,
   getWorld,
+  getWorldsWithLessons,
 } from './lessons.js';
 import { Art } from './art.js';
 import { Sound } from './audio.js';
@@ -199,6 +200,148 @@ function refreshVoiceSelect() {
   updateAutoVoiceNote();
 }
 
+/* ---------------- Extra progress stores ---------------- */
+
+const EXTRA_KEYS = {
+  drill: 'codeQuest.drill.v1',
+  typeit: 'codeQuest.typeit.v1',
+  gadget: 'codeQuest.gadget.v1',
+  gamemaker: 'codeQuest.gamemaker.v1',
+  arcade: 'codeQuest.arcade.v1',
+};
+
+const DRILL_SKILLS = [
+  { id: 'order', label: 'Order' },
+  { id: 'loops', label: 'Loops' },
+  { id: 'events', label: 'Events' },
+  { id: 'choices', label: 'Choices' },
+  { id: 'mixed', label: 'Mixed' },
+];
+const DRILL_ROUND = 8;
+
+const ARCADE_GAMES = [
+  { id: 'path', label: 'Bit’s Trail' },
+  { id: 'loops', label: 'Loop-o-Matic' },
+  { id: 'events', label: 'Star Pop' },
+  { id: 'gates', label: 'True or False Gates' },
+  { id: 'coins', label: 'Coin Jar' },
+];
+
+const SKILL_LABELS = [
+  { id: 'order', label: 'Instructions in order' },
+  { id: 'loops', label: 'Loops' },
+  { id: 'events', label: 'Events' },
+  { id: 'conditions', label: 'Conditions' },
+  { id: 'typed', label: 'Typed code' },
+  { id: 'gadget', label: 'Making a gadget' },
+  { id: 'game', label: 'Making a game' },
+];
+
+/** Read one separate store. A missing or broken key gives an empty object. */
+function readExtraStore(key) {
+  try {
+    const text = window.localStorage.getItem(key);
+    if (!text) return {};
+    const data = JSON.parse(text);
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function plainObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+const TYPEIT_TOTAL = LESSONS.reduce(
+  (count, lesson) => count + (Array.isArray(lesson.steps) ? lesson.steps.filter((step) => step && step.type === 'typeit').length : 0),
+  0,
+);
+
+/** Read the separate game and tool stores for one child. Never throws. */
+function readExtras(profileId) {
+  const drillStore = readExtraStore(EXTRA_KEYS.drill);
+  const drillBestRaw = plainObject(plainObject(plainObject(drillStore.profiles)[profileId]).best);
+  const drillBest = {};
+  for (const skill of DRILL_SKILLS) {
+    const score = Number(drillBestRaw[skill.id]);
+    drillBest[skill.id] = Number.isFinite(score) ? Math.max(0, Math.min(DRILL_ROUND, Math.round(score))) : 0;
+  }
+
+  const typeitMap = plainObject(plainObject(plainObject(readExtraStore(EXTRA_KEYS.typeit).profiles))[profileId]);
+  let typeitSolved = 0;
+  for (const record of Object.values(typeitMap)) {
+    if (record && typeof record === 'object' && record.solved === true) typeitSolved += 1;
+  }
+
+  const gadgetMap = plainObject(readExtraStore(EXTRA_KEYS.gadget)[profileId]);
+  let gadgetsSaved = 0;
+  for (const record of Object.values(gadgetMap)) {
+    if (!record || typeof record !== 'object') continue;
+    const program = Array.isArray(record.program) ? record.program : [];
+    if (program.length > 0 || record.gadget) gadgetsSaved += 1;
+  }
+
+  const gamemakerMap = plainObject(readExtraStore(EXTRA_KEYS.gamemaker)[profileId]);
+  let gamesSaved = 0;
+  let gamesPlayed = 0;
+  for (const record of Object.values(gamemakerMap)) {
+    if (!record || typeof record !== 'object') continue;
+    const rules = Array.isArray(record.rules) ? record.rules : [];
+    if (record.played === true) gamesPlayed += 1;
+    if (rules.length > 0 || record.played === true) gamesSaved += 1;
+  }
+
+  const arcadeRaw = plainObject(plainObject(plainObject(readExtraStore(EXTRA_KEYS.arcade).players))[profileId]);
+  const arcadeBest = {};
+  for (const game of ARCADE_GAMES) {
+    const best = Number(plainObject(arcadeRaw[game.id]).best);
+    arcadeBest[game.id] = Number.isFinite(best) ? Math.max(0, Math.floor(best)) : 0;
+  }
+
+  return { drillBest, typeitSolved, gadgetsSaved, gamesSaved, gamesPlayed, arcadeBest };
+}
+
+/** One child's full report: lessons, stars, worlds, games and skills. */
+function buildReport(profile) {
+  const lessonIds = getLessonIds();
+  const summary = State.getSummary(profile.id, lessonIds);
+  const totalStars = getTotalStars();
+  const extras = readExtras(profile.id);
+
+  const doneIds = [];
+  const doneWorlds = new Set();
+  const worlds = [];
+  for (const world of getWorldsWithLessons()) {
+    const worldSummary = State.getSummary(profile.id, world.lessons.map((lesson) => lesson.id));
+    worlds.push({
+      world,
+      completed: worldSummary.completed,
+      total: worldSummary.total,
+      percent: worldSummary.total > 0 ? Math.round((worldSummary.completed / worldSummary.total) * 100) : 0,
+    });
+    for (const lesson of world.lessons) {
+      if (State.getLessonProgress(profile.id, lesson.id).completed) {
+        doneIds.push(lesson.id);
+        doneWorlds.add(world.id);
+      }
+    }
+  }
+
+  const doneAny = (prefixes) => doneIds.some((id) => prefixes.some((prefix) => id === prefix || id.startsWith(`${prefix}-`)));
+  const skills = {
+    order: doneWorlds.has('first-steps') || doneAny(['order']) || extras.drillBest.order > 0,
+    loops: doneAny(['loops', 'loop', 'pattern-power']) || extras.drillBest.loops > 0,
+    events: doneAny(['events', 'event']) || extras.drillBest.events > 0,
+    conditions: doneAny(['conditions', 'true-or-false', 'if-blocked']) || extras.drillBest.choices > 0,
+    typed: doneWorlds.has('type-it') || extras.typeitSolved > 0,
+    gadget: doneWorlds.has('makers-workshop') || extras.gadgetsSaved > 0,
+    game: doneWorlds.has('game-maker') || extras.gamesSaved > 0,
+  };
+
+  return { summary, totalStars, extras, worlds, skills };
+}
+
 /* ---------------- Panel ---------------- */
 
 function lessonRowHTML(lesson, profileId) {
@@ -239,10 +382,66 @@ function lessonRowHTML(lesson, profileId) {
   </li>`;
 }
 
+function worldProgressHTML(worlds) {
+  const items = worlds.map(({ world, completed, total, percent }) => `<li class="kid-world">
+      <div class="kid-world-head">
+        <span class="kid-world-name">World ${world.number}: ${escapeHTML(world.title)}</span>
+        <span class="kid-world-count">${completed} of ${total}</span>
+      </div>
+      <div class="progress-bar progress-bar--world" role="progressbar" aria-label="${escapeAttr(world.title)} progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${completed}" aria-valuetext="${completed} of ${total} lessons done">
+        <span style="width:${percent}%"></span>
+      </div>
+    </li>`).join('');
+  return `<ul class="kid-worlds" aria-label="Lessons done in each world">${items}</ul>`;
+}
+
+function gamesReportHTML(extras) {
+  const playedDrills = DRILL_SKILLS.filter((skill) => extras.drillBest[skill.id] > 0);
+  const drillText = playedDrills.length
+    ? playedDrills.map((skill) => `${skill.label} ${extras.drillBest[skill.id]}/${DRILL_ROUND}`).join(' · ')
+    : 'Not played yet';
+  const typeitText = extras.typeitSolved > 0 && TYPEIT_TOTAL > 0
+    ? `${extras.typeitSolved} of ${TYPEIT_TOTAL} puzzles solved`
+    : extras.typeitSolved > 0
+      ? `${extras.typeitSolved} solved`
+      : 'Not tried yet';
+  const gadgetText = extras.gadgetsSaved > 0 ? `${extras.gadgetsSaved} saved` : 'Not built yet';
+  const gameText = extras.gamesSaved > 0
+    ? `${extras.gamesSaved} saved${extras.gamesPlayed > 0 ? ` · ${extras.gamesPlayed} played` : ''}`
+    : 'Not built yet';
+  const playedArcade = ARCADE_GAMES.filter((game) => extras.arcadeBest[game.id] > 0);
+  const arcadeText = playedArcade.length
+    ? playedArcade.map((game) => `${game.label} ${extras.arcadeBest[game.id]}`).join(' · ')
+    : 'Not played yet';
+
+  const row = (name, value) => `<li class="kid-game">
+      <span class="kid-game-name">${name}</span>
+      <span class="kid-game-val">${escapeHTML(value)}</span>
+    </li>`;
+  return `<ul class="kid-games" aria-label="Games and tools">
+    ${row('Lightning Round', drillText)}
+    ${row('Type It', typeitText)}
+    ${row('Gadget builder', gadgetText)}
+    ${row('Game Maker', gameText)}
+    ${row('Arcade high scores', arcadeText)}
+  </ul>`;
+}
+
+function skillsReportHTML(skills) {
+  const items = SKILL_LABELS.map((skill) => {
+    const done = Boolean(skills[skill.id]);
+    return `<li class="kid-skill${done ? ' is-done' : ''}">
+      <span class="kid-skill-mark" aria-hidden="true">${done ? Art.icon('check') : ''}</span>
+      <span class="kid-skill-label">${escapeHTML(skill.label)}</span>
+      <span class="kid-skill-sr">${done ? 'Done' : 'Not yet'}</span>
+    </li>`;
+  }).join('');
+  return `<ul class="kid-skills" aria-label="Skills">${items}</ul>`;
+}
+
 function childCardHTML(profile) {
-  const lessonIds = getLessonIds();
-  const summary = State.getSummary(profile.id, lessonIds);
-  const totalStars = getTotalStars();
+  const report = buildReport(profile);
+  const { summary, totalStars, extras, worlds, skills } = report;
   const percent = summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : 0;
   const rows = LESSONS.filter((lesson) => getWorld(lesson.worldId)).map((lesson) => lessonRowHTML(lesson, profile.id)).join('');
 
@@ -258,22 +457,121 @@ function childCardHTML(profile) {
     <div class="child-stats">
       <div class="child-stat">
         <strong>${summary.completed}<span>/${summary.total}</span></strong>
-        <span>Quests done</span>
+        <span>Lessons done</span>
       </div>
       <div class="child-stat">
         <strong>${summary.stars}<span>/${totalStars}</span></strong>
         <span>Stars earned</span>
       </div>
     </div>
-    <div class="progress-bar progress-bar--child" role="progressbar" aria-label="${escapeAttr(profile.name)}’s quest progress" aria-valuemin="0" aria-valuemax="${summary.total}" aria-valuenow="${summary.completed}" aria-valuetext="${summary.completed} of ${summary.total} quests done">
+    <div class="progress-bar progress-bar--child" role="progressbar" aria-label="${escapeAttr(profile.name)}’s lesson progress" aria-valuemin="0" aria-valuemax="${summary.total}" aria-valuenow="${summary.completed}" aria-valuetext="${summary.completed} of ${summary.total} lessons done">
       <span style="width:${percent}%"></span>
     </div>
-    <ul class="child-lessons" aria-label="${escapeAttr(profile.name)}’s quests">${rows}</ul>
+
+    <section class="kid-block" aria-label="Progress by world">
+      <h4 class="kid-block-title">Progress by world</h4>
+      ${worldProgressHTML(worlds)}
+    </section>
+
+    <section class="kid-block" aria-label="Games and tools">
+      <h4 class="kid-block-title">Games and tools</h4>
+      ${gamesReportHTML(extras)}
+    </section>
+
+    <section class="kid-block" aria-label="Skills">
+      <h4 class="kid-block-title">Skills so far</h4>
+      ${skillsReportHTML(skills)}
+    </section>
+
+    <section class="kid-block" aria-label="Lessons">
+      <h4 class="kid-block-title">Lessons</h4>
+      <ul class="child-lessons" aria-label="${escapeAttr(profile.name)}’s lessons">${rows}</ul>
+    </section>
+
     <div class="child-actions">
+      <button type="button" class="btn btn--primary btn--small kid-print-btn" data-panel-action="print-certificate" data-profile="${profileId}">${Art.icon('star')}<span>Print certificate</span></button>
       <button type="button" class="btn btn--danger-ghost btn--small" data-panel-action="reset-profile" data-profile="${profileId}">${Art.icon('reset')}<span>Reset ${escapeHTML(profile.name)}’s progress</span></button>
       <button type="button" class="btn btn--danger-ghost btn--small child-delete" data-panel-action="delete-profile" data-profile="${profileId}" aria-label="Delete ${escapeAttr(profile.name)}">${Art.icon('trash')}<span>Delete</span></button>
     </div>
   </article>`;
+}
+
+/* ---------------- Certificate ---------------- */
+
+function formatToday() {
+  try {
+    return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  } catch (error) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function certStarsHTML(stars) {
+  const count = Math.max(0, Math.min(5, Math.round(Number(stars) || 0)));
+  const total = Math.max(1, count);
+  let html = '<span class="cert-stars-row" aria-hidden="true">';
+  for (let index = 0; index < total; index += 1) {
+    html += `<span class="cert-star${index < count ? ' is-on' : ''}">${Art.icon('star')}</span>`;
+  }
+  return `${html}</span>`;
+}
+
+function certificateHTML(profile, report) {
+  const { summary } = report;
+  const today = formatToday();
+  const lessonsWord = summary.completed === 1 ? 'lesson' : 'lessons';
+  const starsWord = summary.stars === 1 ? 'star' : 'stars';
+  return `<div class="cert-sheet cert-sheet--${escapeAttr(profile.color)}">
+    <div class="cert-frame">
+      <p class="cert-kicker">${Art.icon('sparkles')}<span>Code Quest</span>${Art.icon('sparkles')}</p>
+      <h1 class="cert-title">Certificate of Coding</h1>
+      <p class="cert-given">This certificate is proudly given to</p>
+      <p class="cert-name">${escapeHTML(profile.name)}</p>
+      <div class="cert-buddy">
+        <span class="cert-buddy-art">${Art.avatar(profile.avatar)}</span>
+        <span class="cert-buddy-label">Buddy: ${escapeHTML(avatarLabel(profile.avatar))}</span>
+      </div>
+      <p class="cert-words">For finishing <strong>${summary.completed} ${lessonsWord}</strong> and earning <strong>${summary.stars} ${starsWord}</strong> in Code Quest.</p>
+      ${certStarsHTML(summary.stars)}
+      <div class="cert-sign-row">
+        <div class="cert-sign">
+          <span class="cert-sign-line"></span>
+          <span class="cert-sign-label">Grown-up signature</span>
+        </div>
+        <div class="cert-sign cert-sign--date">
+          <span class="cert-sign-line cert-sign-date">${escapeHTML(today)}</span>
+          <span class="cert-sign-label">Date</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function ensureCertRoot() {
+  let certRoot = document.getElementById('cert-root');
+  if (!certRoot) {
+    certRoot = document.createElement('div');
+    certRoot.id = 'cert-root';
+    certRoot.className = 'cert-print-root';
+    certRoot.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(certRoot);
+  }
+  return certRoot;
+}
+
+function printCertificate(profile) {
+  const certRoot = ensureCertRoot();
+  certRoot.innerHTML = certificateHTML(profile, buildReport(profile));
+  document.body.classList.add('is-printing-cert');
+  const cleanup = () => {
+    document.body.classList.remove('is-printing-cert');
+    certRoot.innerHTML = '';
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.setTimeout(() => {
+    try { window.print(); } catch (error) { cleanup(); }
+  }, 80);
 }
 
 function renderPanel({ scroll = true } = {}) {
@@ -371,6 +669,14 @@ function handleClick(event) {
     return;
   }
 
+  if (action === 'print-certificate') {
+    const profile = State.getProfile(target.dataset.profile);
+    if (!profile) return;
+    Sound.play('click');
+    printCertificate(profile);
+    return;
+  }
+
   if (action === 'reset-profile') {
     const profile = State.getProfile(target.dataset.profile);
     if (!profile) return;
@@ -459,6 +765,7 @@ function init() {
   root = document.getElementById('grownups-app');
   if (!root) return;
 
+  ensureCertRoot();
   State.load();
   Sound.setEnabled(State.getSettings().soundOn);
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true, passive: true });

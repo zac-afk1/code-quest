@@ -27,7 +27,7 @@ Use a server rather than `file://` when testing, because the app uses ES modules
 - **Lesson engine:** progress dots, drawn art, a **Hear it** read-aloud button, quizzes, playground steps, gadget steps, typed-code steps, stars, a celebration overlay, and replay.
 - **Playground (“Bolt’s Code Pad”, `js/playground.js`):** the child taps blocks to build a program, presses Run, and watches Bolt move on a grid. Includes a **See the code** toggle. Programs and solved state are saved per profile.
 - **Gadget builder (“My Gadget”, `js/gadget.js`):** the child picks a gadget (Pet, Light, Alarm, Music, Counter), adds blocks, presses Play or taps the gadget, and sees it react. Includes **See the code**. Saves under its own key.
-- **Type It (`js/typeit.js`, parser in `js/typeit-parse.js`):** the child types real code words (`move`, `left`, `right`, `repeat N`, `if blocked`, `else`, `end`) into a code box with helper keys and runs them on a grid. World 8 adds `teach NAME ... end` commands and command calls. Saves under its own key.
+- **Type It (`js/typeit.js`, parser in `js/typeit-parse.js`, score helper in `js/typeit-score.js`):** the child types real code words (`move`, `left`, `right`, `repeat N`, `if blocked`, `else`, `end`) into a code box with helper keys and runs them on a grid. World 8 adds `teach NAME ... end` commands and command calls. World 9 adds `set score 0`, `add 1 to score` and `repeat until score N ... end`, with a live score counter in the pad. Saves under its own key.
 - **Bit’s Arcade (`index.html#/arcade`, `js/arcade.js`):** five quick mini games: Bit’s Trail (steps), Loop-o-Matic (loops), Star Pop (events), True or False Gates (conditions), and Coin Jar (variables). Best scores save under its own key. Works with a profile or as a guest.
 - **Lightning Round (`drill.html`, `js/drill.js`, `js/drill-questions.js`):** standalone quiz page with five skills (Order, Loops, Events, Choices, Mixed). Each round has 8 random questions with no repeats, instant feedback, streaks, ranks, and best scores. Saves under its own key.
 - **Grown-up corner (`grownups.html`, `js/grownups.js`, `js/grownups-report.js`, `js/grownups-cert.js`):** typed 6th-grade gate question, sound on/off, read-aloud voice picker with Test, per-child lesson progress, and reset of one child’s progress.
@@ -47,8 +47,9 @@ Worlds live in `WORLDS` in `js/lessons.js`. Lessons live in `js/lessons.js` and 
 | 6 | `type-it` | Type It | `teal` | Typing real code words on a grid: `move`, `left`, `right`, `repeat N`, `if blocked`, `else`, `end`. |
 | 7 | `game-maker` | Game Maker | `plum` | Building a tiny game with rules and playing it. |
 | 8 | `make-a-command` | Make a Command | `mint` | Code reuse: `teach NAME ... end` to make a new word, then call it again and again. |
+| 9 | `keep-score` | Keep Score | `berry` | A number the child sets, changes and checks: `set score 0`, `add 1 to score`, and `repeat until score N ... end`. Bolt wins only when Bolt reaches the star and the score is the target. |
 
-Current totals: 8 worlds, 48 quests, up to 144 stars (all lessons have `maxStars: 3`). UI and grown-up views read these numbers from `js/lessons.js`; do not hardcode them in screens.
+Current totals: 9 worlds, 51 quests, up to 153 stars (all lessons have `maxStars: 3`). UI and grown-up views read these numbers from `js/lessons.js`; do not hardcode them in screens.
 
 World 8 lessons (`js/parts/world8-commands.js`):
 
@@ -58,116 +59,27 @@ World 8 lessons (`js/parts/world8-commands.js`):
 | `make-one-name-many-times` | One Name, Many Times | A command that turns (`teach side` with `move 3` and `right`), called 4 times with `repeat 4` to walk a square. |
 | `make-word-with-choice` | Word with a Choice | A command with `if blocked` / `else` inside, called twice in different places. |
 
+World 9 lessons (`js/parts/world9-score.js`):
+
+| Lesson id | Title | Teaches |
+| --- | --- | --- |
+| `score-make-a-number` | Make a Number | A variable is a named number. `set score 0`, then `add 1 to score` twice; the counter shows the score go up and the target is 2. |
+| `score-repeat-until` | Repeat Until | `repeat until score 3` with `move` and `add 1 to score` inside, so Bolt walks and counts to 3 at the same time. |
+| `score-count-and-turn` | Count and Turn | `repeat until score 4` with `move 3`, `right` and `add 1 to score` inside to walk a square and count its 4 sides, then turn right and move 2 to the star. |
+
 Notes from the code:
 
-- `js/parts/world1.js`, `world2.js`, `world3.js`, `world4.js`, `world6-typeit.js`, `world6-typeit-2.js`, `world7-gamemaker.js`, and `world8-commands.js` replace the base placeholders (and add extra lessons) for Worlds 1–4 and 6–8.
+- `js/parts/world1.js`, `world2.js`, `world3.js`, `world4.js`, `world6-typeit.js`, `world6-typeit-2.js`, `world7-gamemaker.js`, `world8-commands.js`, and `world9-score.js` replace the base placeholders (and add extra lessons) for Worlds 1–4 and 6–9.
 - World 5 lessons currently come from `practice-order.js`, `practice-loops.js`, `practice-events.js`, and `practice-if.js`.
 - `practice-fixit.js` and `practice-mixed.js` are in `js/parts/` but are **not imported** in `js/lessons.js` at the time this README was written, so their lessons do not load. See “Open questions”.
 - At the time this README was written, all visible lessons had `status: 'available'`. Check `js/lessons.js` and the part files for the current state.
-- World themes are styled in `css/base.css` and `css/practice-park.css`. `practice-park.css` also defines a `plum` theme. A world with no lessons does not show on the map (`getWorldsWithLessons` filters it out).
+- World themes are styled in `css/base.css` and `css/practice-park.css`. `practice-park.css` also defines the `plum` and `berry` themes. A world with no lessons does not show on the map (`getWorldsWithLessons` filters it out).
 
-## Step types
+## Step types, save keys and shared APIs
 
-The lesson engine (`js/lesson-engine.js`) supports five step types. Each step needs a unique `id` inside its lesson. Unknown types fall back to the `teach` layout.
+See [docs/REFERENCE.md](docs/REFERENCE.md) for step-type details, playground and gadget config, every save key, state helpers and shared APIs.
 
-| Type | Fields | Behaviour |
-| --- | --- | --- |
-| `teach` | `id`, `type`, `label`, `title`, `text`, `art?`, `artSvg?`, `artCaption?` | Shows short text and a code-drawn scene. Use `art` with a named scene from `Art.scene(name)`, or `artSvg` with inline SVG markup a part file draws itself. `artSvg` wins if both are present. “Hear it” reads only `text`. |
-| `quiz` | `id`, `type`, `label`, `title`, `question`, `choices`, `explain`, `wrongHint?` | Choices: `{ id, text, icon?, correct? }`, ids `a`–`f`, exactly one with `correct: true`. Wrong choices are marked wrong and locked; the child can try another. Correct answer unlocks Next. “Hear it” reads only `question`. |
-| `playground` | `id`, `type`, `label`, `title`, `text`, `playground`, `requireGoal?` | Shows text and mounts `Playground` with `step.playground`. Next unlocks when the goal is reached unless `requireGoal: false`. A saved solved state counts when replaying. “Hear it” reads only `text`. Put the hint in `playground.hint`. |
-| `typeit` | `id`, `type`, `label`, `title`, `text`, `typeit`, `requireGoal?` | Shows text and mounts `TypeIt` with `step.typeit`. Next unlocks when the puzzle is solved unless `requireGoal: false`. A saved solved state counts when replaying. “Hear it” reads only `text`. Put the hint in `typeit.hint`. |
-| `gadget` | `id`, `type`, `label`, `title`, `text`, `gadget`, `requireGoal?` | Shows text and mounts `Gadget` with `step.gadget`. Next unlocks when the gadget goal is met unless `requireGoal: false`. There is no saved solved state for gadget steps; the gadget is saved by `js/gadget.js`. “Hear it” reads only `text`. |
-
-Example quiz step:
-
-```js
-{
-  id: 'quiz-what',
-  type: 'quiz',
-  label: 'Quick check',
-  title: 'Pick the best answer',
-  question: 'What is code?',
-  choices: [
-    { id: 'a', text: 'A list of steps for a computer', icon: 'list', correct: true },
-    { id: 'b', text: 'A kind of sandwich', icon: 'food' },
-    { id: 'c', text: 'A song a computer sings', icon: 'music' },
-  ],
-  explain: 'Yes! Code is a list of steps that tells a computer what to do.',
-  wrongHint: 'Not quite. Think about the steps that tell a computer what to do.',
-}
-```
-
-### Playground config (`step.playground`)
-
-Passed to `Playground.mount`. All fields except `id` are optional.
-
-| Field | Default | Limits / shape |
-| --- | --- | --- |
-| `id` | `'playground'` | Save id: `a-z 0-9 _ -`, max 64 chars. Saved under `profiles[profileId].playgrounds[id]`. |
-| `cols`, `rows` | `5` | 2–8 each. |
-| `start` | `{ col: 0, row: 0, facing: 'east' }` | `facing`: `north`, `east`, `south`, or `west`. |
-| `goal` | `{ col: 0, row: 0 }` | If on the same cell as `start`, moved one cell right automatically. |
-| `obstacles` | `[]` | Array of `{ col, row }`. Cells on start or goal are ignored. |
-| `allowRepeat` | `true` | Set `false` to hide and disable Repeat. |
-| `maxRepeat` | `5` | 1–9. |
-| `allowEvents` | `false` | Set `true` to offer the **When tapped** block and the big tap button. |
-| `maxTaps` | `6` | 1–12. |
-| `allowIf` | `false` | Set `true` to offer the **If blocked, turn** block. |
-| `maxBlocks` | `24` | 4–40 total blocks, including blocks inside containers. |
-| `maxActions` | `80` | 10–200 expanded actions. |
-| `winText` | `'You did it! Bolt reached the star!'` | Success message. |
-| `hint` | `''` | Shown after two failed runs without an edit in between. |
-| `ariaLabel` | auto | Describes the grid for screen readers. Bolt’s live position is appended automatically. |
-
-Blocks and rules:
-
-- Block types: `move`, `turn-left`, `turn-right`, `repeat` (times 1–`maxRepeat`), plus `if-blocked` when `allowIf` is true, plus `when-tapped` when `allowEvents` is true.
-- **Repeat** can sit at the top level or inside **When tapped**. In the palette, Repeat is not offered inside another Repeat, although saved programs can contain nested repeats (up to three levels; blocks deeper than that are dropped). Repeat holds blocks such as Move, Turn, and If blocked; If blocked can sit at the top level, inside Repeat, or inside When tapped.
-- **When tapped:** at most one, top level only. Run first runs the normal top-level blocks. Then Bolt listens: each tap on the big **Tap the button!** button runs the When tapped body again, up to `maxTaps` times. The program wins when Bolt lands on the star after a tap. If the program has only a When tapped block, Run goes straight to listening.
-- **If blocked, turn:** looks one cell ahead. If that cell is off the board or has a rock, Bolt turns right in place and the run continues. If the way ahead is clear, the block does nothing.
-- **See the code** shows equivalent lines for the blocks. The toggle state is saved globally under `codeQuest.seecode.v1` (shared by the playground and the gadget builder).
-- Saved program JSON:
-
-```js
-[
-  { type: 'when-tapped', body: [{ type: 'move' }, { type: 'move' }] },
-  { type: 'repeat', times: 3, body: [{ type: 'move' }] },
-  { type: 'if-blocked' },
-  { type: 'turn-left' },
-]
-```
-
-- **How the special blocks save:** `when-tapped` saves as `{ type: 'when-tapped', body: [...] }` (its body is a normal block array). `if-blocked` saves as `{ type: 'if-blocked' }`, a plain block with no body. Both are kept when loading only if the config allows them (`allowEvents` for When tapped, `allowIf` for If blocked). Configs and saved programs without these fields keep working.
-
-Mount API:
-
-```js
-const pg = Playground.mount(containerEl, config, {
-  state: saved,                           // { program, solved } or null
-  onChange: ({ program, solved }) => {},  // every edit and solve
-  onSolved: ({ firstSolve, program }) => {},
-});
-pg.getProgram(); pg.getSolved(); pg.run(); pg.tap();
-pg.isListening(); pg.destroy();
-Playground.expandProgram(program);    // flat actions for the normal blocks
-Playground.expandTapProgram(program); // flat actions for one tap
-```
-
-### Gadget config (`step.gadget`)
-
-Passed to `Gadget.mount`. Fields:
-
-- `id`: save id, `a-z 0-9 _ -`, max 64 chars. Default `'gadget'`.
-- `checklist?`: array of check keys for the default goal. Keys: `tap`, `repeatOrCount`, `ran`. Default `['tap', 'repeatOrCount', 'ran']`.
-- `goal?`: optional function `(info) => boolean` that replaces the checklist goal. `info` has `{ gadget, program, blockCount, hasTap, hasRepeat, hasCount, hasVariable, ran, met }`. If `goal` is `null` or `false` (or the step has `requireGoal: false`, which the engine passes as `goal: null`), the step has no goal and Next unlocks right away.
-
-Gadget builder details:
-
-- Five gadgets: `pet`, `light`, `alarm`, `music`, `counter`. Each has its own inline SVG art, colours, lines, and reaction.
-- Blocks: `tap` (When tapped, at most one, moved to the top), `repeat` (times 2–5, repeats the block right under it), `say`, `sound`, `color`, `count`, `wait`. Flat list; max 8 blocks and max 40 expanded actions. **See the code** shows equivalent code lines.
-- Mount: `Gadget.mount(container, { id, profileId, goal?, checklist? }, { onChange })` returns `{ getInfo(), run(), reset(), destroy() }`. Also exports `Gadget.expandProgram` and `Gadget.storageKey`.
-
-### Type It config (`step.typeit`) and syntax
+## Type It config (`step.typeit`) and syntax
 
 Passed to `TypeIt.mount`. Fields:
 
@@ -180,6 +92,8 @@ Passed to `TypeIt.mount`. Fields:
 | `obstacles` | `[]` | Array of `{ col, row }`. |
 | `allowRepeat` | `false` | Set `true` to allow `repeat`/`end` and show those helper keys. (Different from Playground, where Repeat defaults on.) |
 | `allowCommands` | `false` | Set `true` to allow `teach NAME ... end` and command calls, and show the **Teach** helper key. World 8 sets this to `true`. |
+| `allowScore` | `false` | Set `true` to allow `set score`, `add ... to score` and `repeat until score N ... end`, show the **Set score**, **Add 1** and **Until** helper keys, and show the score counter (`score: 0 of N`). World 9 sets this to `true`. Old puzzles stay the same. |
+| `targetScore` | `0` | The score the child must reach in a score puzzle (0–20). The counter shows `score: X of targetScore`. Win rule: Bolt must be on the star AND the score must equal `targetScore`. |
 | `starter` | `''` | Starting text in the code box. Ignored when a saved code exists. |
 | `winText` | `'You did it! Bolt reached the star!'` | Success message. |
 | `hint` | `''` | Shown after two failed runs without an edit in between. |
@@ -194,131 +108,15 @@ Typed-code syntax (`js/typeit-parse.js`, `parseProgram`, used by `js/typeit.js`)
 - `if blocked` runs the lines inside only when a rock or the edge is ahead. `else` runs the lines inside when the way is clear. `end` closes it.
 - `teach NAME` starts a command and `end` closes it (World 8, `allowCommands: true`). `NAME` is one word of 3–10 lowercase letters, a–z, and cannot be an existing word (`move`, `left`, `right`, `turn`, `repeat`, `if`, `else`, `end`, `teach`); `go` is also allowed for the first World 8 lesson. After it is defined, `NAME` on its own line runs the command. Calls work inside `repeat` and `if blocked` / `else`, and a `teach` block can call commands taught earlier. A `teach` block cannot hold another `teach` and a command cannot call itself (directly or through another command).
 - Command mistakes get kid-friendly messages: `teach` with no name, a bad name, a missing `end`, a word that was never taught (“I don't know the word 'jump'. Did you teach it?”), or a self-call.
+- `set score 0` makes a number called score and sets it (0–20). `add 1 to score` adds 1–9 to it. Both are allowed only when `allowScore: true`; without it, old puzzles behave exactly as before.
+- `repeat until score 3` starts a loop that runs until score reaches 3 (target 1–20). `end` closes it. It works with `move`, turns, `add` and commands inside, and nests like `repeat` (2 deep, 3 blocks deep in total).
+- Score mistakes get kid-friendly messages with the line number: missing number (`set needs a number...`, `add needs a number...`, `repeat until needs a number...`), a missing `end` (`this repeat until has no end...`), or using score before `set` (`set score first, then add to it...` / `set score first, then use repeat until...`).
+- Score win rule (World 9): Bolt must reach the star AND the score must equal `targetScore`. The score resets to 0 each time the child presses Run. If Bolt reaches the star with the wrong score, the message says the score is X of Y. If a `repeat until` loop hits its cap before the score gets there, the message says `score stopped at X of Y`. 
 - Forgiving rules: capital letters are ignored, extra spaces and blank lines are ignored, and Windows/Unix line endings both work.
-- Limits: at most 3 commands taught per puzzle, 80 code lines, 6 nested calls, 200 expanded actions, and 2000 saved characters. The action limit stops a program from hanging the page.
+- Limits: at most 3 commands taught per puzzle, 80 code lines, 6 nested calls, 200 expanded actions, 30 loops per `repeat until` per run (`MAX_UNTIL_ITERATIONS` in `js/typeit-score.js`), and 2000 saved characters. The action limit and the loop cap stop a program from hanging the page. When the loop cap is hit, the message says the loop can only go 30 times.
 - Mistakes get a kid-friendly message with the line number: unknown words, bad numbers, missing `end`, an extra `end`, a repeat that is too deep, or a repeat when `allowRepeat` is false. The bad line glows in the line-number gutter. Empty code gets a “type some code first” message.
-- Helper keys (`Move`, `Left`, `Right`, `Repeat`, `If blocked`, `Else`, `Teach`, `End`) insert their word at the cursor on a fresh line if needed. `Teach` inserts `teach ` and shows only when `allowCommands` is true. The code box has line numbers, auto-grow, and no autocorrect/autocapitalize.
+- Helper keys (`Move`, `Left`, `Right`, `Repeat`, `If blocked`, `Else`, `Teach`, `End`, plus `Set score`, `Add 1`, `Until` when `allowScore` is true) insert their word at the cursor on a fresh line if needed. `Teach` inserts `teach ` and shows only when `allowCommands` is true. The score keys are defined in `js/typeit-score.js` and hidden by not rendering in puzzles without `allowScore`. The code box has line numbers, auto-grow, and no autocorrect/autocapitalize.
 - Mount: `TypeIt.mount(container, config, { profileId, onSolved, state? })` returns `{ getSolved(), getCode(), run(), destroy() }`. Also exports `TypeIt.getSaved(profileId, id)`, `TypeIt.parseProgram`, and `TypeIt.STORAGE_KEY`.
-
-## Save keys
-
-The main save key is still `codeQuest.save.v1` (owned by `js/state.js`). Several feature modules now own separate keys so they never write the main save. All keys are for this browser’s `localStorage` unless marked session.
-
-| Key | Owner | Holds |
-| --- | --- | --- |
-| `codeQuest.save.v1` | `js/state.js` | `{ version: 1, settings: { soundOn, voiceURI }, players: [{ id, name, avatar, color, look: { creature, colour, hat, extra } }], profiles: { [playerId]: { lessons: { [lessonId]: { completed, stars, plays, lastPlayedAt } }, playgrounds: { [playgroundId]: { program, solved, updatedAt } } } }, updatedAt }`. Settings, players and lesson/playground progress. `avatar` and `color` mirror `look.creature` and `look.colour`. A very old save with only `profiles` (no `players` list) is migrated to the old starter players on load. |
-| `codeQuest.gadget.v1` | `js/gadget.js` | `{ [profileId]: { [builderId]: { gadget, program: [{ type, times? }], updatedAt } } }`. No version field. |
-| `codeQuest.typeit.v1` | `js/typeit.js` | `{ version: 1, profiles: { [profileId]: { [puzzleId]: { code, solved, updatedAt } } } }`. Holds both World 6 Type It puzzles and World 8 Make a Command puzzles. |
-| `codeQuest.drill.v1` | `js/drill.js` | `{ version: 1, profiles: { pip, dot: { best: { order, loops, events, choices, mixed }, rounds } } }`. Best score (0–8) per skill and total rounds. |
-| `codeQuest.arcade.v1` | `js/arcade.js` | `{ version: 1, players: { pip, dot, guest: { [gameId]: { best, plays, lastPlayedAt } } }, updatedAt }`. Game ids: `path`, `loops`, `events`, `gates`, `coins`. |
-| `codeQuest.seecode.v1` | `js/playground.js` and `js/gadget.js` (shared) | `'1'` or `'0'`: whether the **See the code** panel is open. Not per profile. |
-| `codeQuest.activeProfile` | `js/config.js` (used by `js/app.js`, read by `js/drill.js`) | **sessionStorage.** The id of the last picked player on this tab. |
-| `codeQuest.grownupOk` | `js/config.js` (used by `js/grownups.js`) | **sessionStorage.** `'1'` after a correct gate answer on this tab. |
-
-Main save shape:
-
-```json
-{
-  "version": 1,
-  "settings": { "soundOn": true, "voiceURI": "" },
-  "profiles": {
-    "pip": {
-      "lessons": {
-        "what-is-code": { "completed": true, "stars": 3, "plays": 1, "lastPlayedAt": "2026-12-29T17:00:00.000Z" }
-      },
-      "playgrounds": {
-        "first-steps-star": { "program": [], "solved": true, "updatedAt": "2026-12-29T17:00:00.000Z" }
-      }
-    },
-    "dot": { "lessons": {}, "playgrounds": {} }
-  },
-  "updatedAt": "2026-12-29T17:00:00.000Z"
-}
-```
-
-- `settings.voiceURI` is `''` for Auto (Safari/device voice), or a voice’s `voiceURI` or name.
-- Main save: keep old fields and old saves loading. New core progress goes in `profiles[id]` through `makeProfileProgress()` and `sanitizeSave()` in `js/state.js`. Do not rename existing fields or keys.
-- Separate keys: modules like the gadget builder, Type It, Lightning Round, and the arcade own their keys and sanitize their own data. They never write `codeQuest.save.v1`. The grown-up reset (`State.resetProfile`) clears only the main save, so separate keys are not reset by it. See “Open questions”.
-- Missing or broken JSON falls back to a clean save/store. If `localStorage` is blocked, each module keeps playing with an in-memory copy for the session.
-
-## State helpers (`js/state.js`)
-
-| Method | Returns / does |
-| --- | --- |
-| `State.load()` / `State.reload()` | Read the main save from `localStorage` into the cache and return it. |
-| `State.getSave()` | Cached main save object. |
-| `State.getSettings()` | `{ soundOn, voiceURI }`. |
-| `State.setSetting(key, value)` | Accepts `soundOn` or `voiceURI`; saves and returns the stored value. |
-| `State.getLessonProgress(profileId, lessonId)` | `{ completed, stars, plays, lastPlayedAt }`. |
-| `State.completeLesson(profileId, lessonId, { stars, maxStars })` | Saves completion; returns `{ record, earned, improved, firstCompletion }`. Keeps best stars and counts plays. |
-| `State.getPlayground(profileId, playgroundId)` | Cloned `{ program, solved, updatedAt }` or `null`. |
-| `State.savePlayground(profileId, playgroundId, data)` | Saves a cloned record with a fresh `updatedAt`. |
-| `State.getSummary(profileId, lessonIds)` | `{ stars, completed, total }` for the given lesson ids. |
-| `State.resetProfile(profileId)` | Clears that child’s `lessons` and `playgrounds` in the main save. Settings stay. |
-
-## Shared APIs
-
-### `Speech` (`js/speech.js`)
-
-- `Speech.isSupported()`, `Speech.getVoices({ englishOnly = true })`, `Speech.getAutoVoice()`, `Speech.onChange(listener)`.
-- `Speech.speak(text, { voiceURI, onStart, onEnd, onError })`, `Speech.stop()`.
-- Auto picks the first installed match from Samantha, Alex, Karen, Moira, Daniel, Tessa, Google US English, Microsoft Aria, then any en-US voice, then the device default.
-- `getReadAloudText(step)` in `js/lessons.js` is the single rule for what “Hear it” may read in lessons: `quiz` → `question`; `teach`, `playground`, `typeit`, and `gadget` → `text`. Do not pass titles, labels, choices, or star messages to `Speech.speak`.
-- Lightning Round has its own `Hear it` and reads only the quiz question text (`question.text` in `js/drill.js`).
-- Save the chosen voice with `State.setSetting('voiceURI', uri)`.
-
-### `Sound` (`js/audio.js`)
-
-`Sound.play(name)`, `Sound.setEnabled(bool)`, `Sound.isEnabled()`, `Sound.unlock()`.
-Names: `tap`, `click`, `step`, `turn`, `pop`, `star`, `unlock`, `win`, `fanfare`, `oops`, `bump`. Unknown names play `click`. Sound is optional: errors are swallowed. The audio context starts on the first tap.
-
-### `UI` (`js/ui.js`)
-
-- `UI.escapeHTML(value)` (alias `UI.escapeAttr`).
-- `UI.starsHTML(stars, max = 3, extraClass = '')` returns star icons.
-- `UI.openModal({ kicker, title, content, actions, className, dismissible, dismissValue, initialFocus })` returns a Promise that resolves with the chosen action’s `value` (or `dismissValue`). Actions: `{ label, value, variant: 'primary' | 'ghost' | 'danger', icon? }`. Focus is trapped and restored.
-- `UI.closeModal(value)` and `UI.toast(message, { duration = 2400 })`.
-
-### `Art` (`js/art.js`)
-
-`Art.icon(name, className?)`, `Art.mascot({ className?, wave? })`, `Art.avatar('fox' | 'robot')` (game sprites only; player faces come from `Character.svg(look)` in `js/character.js`), `Art.avatarFox()`, `Art.avatarRobot()`, `Art.bolt()`, `Art.scene(name)`, `Art.homeBackdrop()`, `Art.mapBackdrop()`, `Art.sun()`, `Art.cloud()`. Everything is inline SVG; no image files.
-
-Existing `Art.scene` names: `code-bubble`, `code-everywhere`, `steps-order`. Unknown names fall back to `code-bubble`. Part files draw their own lesson scenes with `artSvg` instead of adding to `js/art.js`.
-
-Existing icon names: `star`, `lock`, `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `play`, `speaker`, `check`, `x`, `plus`, `minus`, `reset`, `trash`, `compass`, `bolt`, `bulb`, `wrench`, `sparkles`, `flag`, `question`, `box`, `move`, `turn-left`, `turn-right`, `repeat`, `list`, `food`, `music`, `shuffle`, `back`, `target`, `users`, `settings`, `gamepad`, `phone`, `robot`, `code`, `map`, `home`, `heart`. Unknown names fall back to `star`.
-
-### `Celebrate` (`js/celebrate.js`)
-
-`Celebrate.confetti({ count, duration })` and `Celebrate.sparkles(container, { count, originX, originY, spread })`. Both do nothing when the device asks for reduced motion.
-
-### `LessonEngine` mounting
-
-```js
-const engine = LessonEngine.mount(containerEl, lessonId, {
-  profileId: 'pip',
-  onExit: () => {}, // called when the child taps the back button or "Back to the map"
-});
-engine.getState(); // { lessonId, stepIndex, finished }
-engine.destroy();
-```
-
-### `Arcade` mounting
-
-```js
-const arcade = Arcade.mount(appEl, {
-  profileId: 'pip',              // 'pip' | 'dot' | null (guest)
-  exitLabel: 'Back to home',
-  onExit: () => {},
-});
-arcade.destroy();
-```
-
-### App handles for the console
-
-- On `index.html`: `window.CodeQuest = { version, State, Lessons, navigate }`.
-- On `grownups.html`: `window.CodeQuestGrownups = { version, State, Speech }`.
-- On `index.html` (arcade script): `window.CodeQuestArcade = { Arcade, key, games }`.
-- On `drill.html`: `window.CodeQuestDrill = { getState() }`.
 
 ## File map
 
@@ -333,8 +131,8 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `css/base.css` | Core styles | Design tokens, reset, shared UI, scenery, home, quest map, world themes, modals, lesson engine, playground, grown-up styles, responsive and reduced-motion rules. |
 | `css/lesson.css` | Lesson/playground part | Modals, toast, effects, lesson engine, celebration, playground. |
 | `css/grownups.css` | Grown-up/responsive part | Grown-up gate and panel, keyframes, responsive rules, `prefers-reduced-motion`. |
-| `css/practice-park.css` | Extra world colours | `coral`, `teal`, `plum` themes and the wide-screen Practice Park map rule. |
-| `css/typeit.css` | Type It styles | Code box, line numbers, helper keys, wide layout. Reuses `pg-*` classes from `lesson.css`. |
+| `css/practice-park.css` | Extra world colours | `coral`, `teal`, `plum`, `berry` themes and the wide-screen Practice Park map rule. |
+| `css/typeit.css` | Type It styles | Code box, line numbers, helper keys, score counter pill, wide layout. Reuses `pg-*` classes from `lesson.css`. |
 | `css/gadget.css` | Gadget builder + World 4 art | All builder classes start with `gadget-` or `.gadget`. Uses container queries. |
 | `css/pc.css` | PC/tablet layout | All rules are inside media queries (700, 1024, 1280 px). Hover rules only on hover devices. |
 | `css/arcade.css` | Arcade styles | Arcade banner, room, cards, game frame, five mini games. |
@@ -346,13 +144,14 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `js/creator.js` | Character creator sheet | Live preview, name box, buddy / colour / hat / face extra rows. Saves through `State.addProfile` or `State.updateProfile`. |
 | `js/state.js` | Main save file | Only module for `codeQuest.save.v1`: schema, sanitizing, lesson and playground records, settings, summaries, reset. |
 | `js/lessons.js` | Worlds, base lessons, part merging, lookup helpers, read-aloud rule | Imports the part files and exposes `WORLDS`, `LESSONS`, `getWorld`, `getLesson`, `getLessonNumber`, `getLessonIds`, `getLessonMaxStars`, `getTotalStars`, `getWorldsWithLessons`, `getReadAloudText`. |
-| `js/parts/*.js` | Lesson content by world/topic | Each exports `lessons`. See “Add a lesson”. World 8 lives in `js/parts/world8-commands.js`. |
+| `js/parts/*.js` | Lesson content by world/topic | Each exports `lessons`. See “Add a lesson”. World 8 lives in `js/parts/world8-commands.js` and World 9 in `js/parts/world9-score.js`. |
 | `js/app.js` | App router and home/map screens | Hash routes `#/home`, `#/map`, `#/lesson/<id>`, `#/arcade`. Profile pick, trail drawing, coming-soon modal, opens `js/creator.js`, mounts `LessonEngine` and `Arcade`. |
 | `js/lesson-engine.js` | Lesson player | Runs steps, dots, Hear it, quizzes, mounts Playground / TypeIt / Gadget, star scoring, completion saving, celebration, replay. |
 | `js/playground.js` | Block playground component | Blocks, nested Repeat, When tapped events, If blocked, See the code, Bolt grid runner, hint, save callbacks. |
 | `js/gadget.js` | Gadget builder component | Gadget picker, flat block program, runner, checklist/goal evaluation, See the code, `codeQuest.gadget.v1`. |
-| `js/typeit.js` | Type It component | Code box, helper keys, Bolt grid runner, `codeQuest.typeit.v1`. |
-| `js/typeit-parse.js` | Typed-code parser | Turns typed lines into a program tree and action list. Handles `teach NAME ... end`, command calls, limits, and friendly line messages. |
+| `js/typeit.js` | Type It component | Code box, helper keys, Bolt grid runner, `codeQuest.typeit.v1`. Imports score keys and helpers from `js/typeit-score.js`. |
+| `js/typeit-parse.js` | Typed-code parser | Turns typed lines into a program tree and action list. Handles `teach NAME ... end`, command calls, World 9 score commands, limits, and friendly line messages. |
+| `js/typeit-score.js` | World 9 score helper | Score helper keys, the score counter pill, the score value, the `repeat until` loop with its 30-loop cap, and the score win/fail messages. Small module imported by `js/typeit.js`. |
 | `js/drill-questions.js` | Lightning Round question bank | Five skills, question banks, ranks, shuffle, 8-question round builder. No DOM or storage. |
 | `js/drill.js` | Lightning Round page | Skill pickers, round flow, speech, scoring, `codeQuest.drill.v1`. |
 | `js/arcade.js` | Arcade room and game frame | Game list, scores, `codeQuest.arcade.v1`, `Arcade.mount`. |
@@ -366,6 +165,7 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `js/grownups-report.js` | Grown-up report data | Reads the separate feature stores and builds one child's report. No DOM. |
 | `js/grownups-cert.js` | Grown-up certificate | Certificate markup, cert print root, printing. |
 | `js/grownups.js` | Gate and grown-up panel | Gate question bank, settings, voice picker, progress cards, reset confirmation. |
+| `docs/REFERENCE.md` | Deep reference | Step types, playground and gadget config, save keys, state helpers and shared APIs. |
 | `README.md` | This guide | Update it when you add a step type, save field, key, or public API. |
 
 **Lesson content rule:** put lesson content in `js/parts/*.js` so several chats can work at once without editing `js/lessons.js` for every lesson. `js/lessons.js` is the only file that imports the parts. Only edit `js/lessons.js` to add a new part import, add a world, or change base lessons/helpers.
@@ -413,7 +213,7 @@ Rules:
   title: 'My World',
   tagline: 'A short line for the map.',
   icon: 'sparkles',
-  theme: 'mint', // gold | mint | grape | sky | coral | teal | plum
+  theme: 'mint', // gold | mint | grape | sky | coral | teal | plum | berry
 }
 ```
 

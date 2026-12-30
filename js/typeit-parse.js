@@ -8,8 +8,13 @@
  *   repeat N ... end         if blocked ... else ... end
  *   teach NAME ... end       teach a new command (name: 3-10 letters, a-z)
  *   NAME                     call a command taught earlier in the program
+ *   set score N              make a number called score (0-20), or change it
+ *   add M to score           put M more in score (1-9), after set score
+ *   repeat until score T ... end   loop until score reaches T (1-20)
  *
- * Limits: 3 commands per program, 80 code lines, 6 nested calls, 200 actions.
+ * Limits: 3 commands per program, 80 lines, 6 nested calls, 200 actions,
+ * 2 nested repeats. repeat until runs at most 30 loops per run (see
+ * js/typeit-score.js); the runner stops it and explains why.
  */
 
 export const MAX_CALL_DEPTH = 6;
@@ -18,18 +23,22 @@ const MAX_COMMANDS = 3;
 const MAX_REPEAT_DEPTH = 2;
 const MAX_BLOCK_DEPTH = 3;
 const MAX_ACTIONS = 200;
+const MAX_SCORE_VALUE = 20;
+const MAX_SCORE_TARGET = 20;
+const MAX_ADD_VALUE = 9;
 
 const RESERVED_WORDS = new Set([
   'move', 'forward', 'left', 'right', 'turn', 'repeat',
   'if', 'ifblocked', 'then', 'else', 'end', 'teach',
 ]);
+const SCORE_WORDS = new Set(['set', 'add', 'score', 'until']);
 
 /**
  * Parse typed code. Returns:
  *   { ok: true, actions: ['move', 'turn-left', ...], program, commands }
  *   { ok: false, line: N, message: 'kid-friendly message' }  (line 0 = whole box)
  */
-export function parseProgram(source, { allowRepeat = true, allowCommands = true } = {}) {
+export function parseProgram(source, { allowRepeat = true, allowCommands = true, allowScore = false } = {}) {
   const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const codeLineCount = lines.filter((line) => line.trim()).length;
   if (codeLineCount > MAX_LINES) {
@@ -42,6 +51,7 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
   let taughtCount = 0;
   let multiplier = 1;
   let plannedActions = 0;
+  let scoreIsSet = false;
 
   const fail = (line, message) => ({ ok: false, line, message });
   const currentBody = () => (stack.length ? stack[stack.length - 1].body : root);
@@ -51,7 +61,7 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
     }
     return null;
   };
-  const blockDepth = () => stack.filter((frame) => frame.kind === 'repeat' || frame.kind === 'if').length;
+  const blockDepth = () => stack.filter((frame) => frame.kind === 'repeat' || frame.kind === 'repeat-until' || frame.kind === 'if').length;
 
   function addNode(node, line, cost) {
     plannedActions += cost * multiplier;
@@ -93,7 +103,7 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
       if (!/^[a-z]{3,10}$/.test(name) && name !== 'go') {
         return fail(lineNo, `Line ${lineNo}: a command name must be 3 to 10 letters only, like jump.`);
       }
-      if (RESERVED_WORDS.has(name)) {
+      if (RESERVED_WORDS.has(name) || (allowScore && SCORE_WORDS.has(name))) {
         return fail(lineNo, `Teams already know '${name}'. Pick a new name, like jump.`);
       }
       if (commands.has(name)) {
@@ -106,6 +116,42 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
       const node = { type: 'teach', name, body: [], line: lineNo };
       root.push(node);
       stack.push({ kind: 'teach', name, node, body: node.body, line: lineNo });
+    } else if (allowScore && word === 'set') {
+      if (parts.length < 3) {
+        return fail(lineNo, `Line ${lineNo}: set needs a number, like set score 0.`);
+      }
+      if (parts[1] !== 'score') {
+        return fail(lineNo, `Line ${lineNo}: set needs the word score, like set score 0.`);
+      }
+      if (!/^\d+$/.test(parts[2])) {
+        return fail(lineNo, `Line ${lineNo}: set score needs a number, like set score 0.`);
+      }
+      if (parts.length > 3) {
+        return fail(lineNo, `Line ${lineNo}: type set score ${parts[2]} by itself.`);
+      }
+      const value = Number(parts[2]);
+      if (value > MAX_SCORE_VALUE) {
+        return fail(lineNo, `Line ${lineNo}: set score can use a number from 0 to ${MAX_SCORE_VALUE}. Try set score 0.`);
+      }
+      problem = addNode({ type: 'set', value, line: lineNo }, lineNo, 1);
+      if (problem) return problem;
+      scoreIsSet = true;
+    } else if (allowScore && word === 'add') {
+      if (parts.length < 2 || !/^\d+$/.test(parts[1])) {
+        return fail(lineNo, `Line ${lineNo}: add needs a number, like add 1 to score.`);
+      }
+      if (parts.length !== 4 || parts[2] !== 'to' || parts[3] !== 'score') {
+        return fail(lineNo, `Line ${lineNo}: add needs to look like add 1 to score.`);
+      }
+      const value = Number(parts[1]);
+      if (value < 1 || value > MAX_ADD_VALUE) {
+        return fail(lineNo, `Line ${lineNo}: add can use a number from 1 to ${MAX_ADD_VALUE}. Try add 1 to score.`);
+      }
+      if (!scoreIsSet) {
+        return fail(lineNo, `Line ${lineNo}: set score first, then add to it. Try set score 0 at the top.`);
+      }
+      problem = addNode({ type: 'add', value, line: lineNo }, lineNo, 1);
+      if (problem) return problem;
     } else if (word === 'move' || word === 'forward') {
       let count = 1;
       if (parts.length === 2) {
@@ -160,26 +206,57 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
       if (!allowRepeat) {
         return fail(lineNo, `Line ${lineNo}: repeat is not ready for this puzzle yet. Try move, left or right.`);
       }
-      if (parts.length === 1) {
-        return fail(lineNo, `Line ${lineNo}: tell repeat how many times. Try repeat 3.`);
+      if (allowScore && parts[1] === 'until') {
+        if (parts.length < 3) {
+          return fail(lineNo, `Line ${lineNo}: repeat until needs a score target, like repeat until score 3.`);
+        }
+        if (parts[2] !== 'score') {
+          return fail(lineNo, `Line ${lineNo}: repeat until needs score after until, like repeat until score 3.`);
+        }
+        if (parts.length < 4 || !/^\d+$/.test(parts[3])) {
+          return fail(lineNo, `Line ${lineNo}: repeat until needs a number, like repeat until score 3.`);
+        }
+        if (parts.length > 4) {
+          return fail(lineNo, `Line ${lineNo}: repeat until score ${parts[3]} is all you need on this line.`);
+        }
+        const target = Number(parts[3]);
+        if (target < 1 || target > MAX_SCORE_TARGET) {
+          return fail(lineNo, `Line ${lineNo}: repeat until score needs a number from 1 to ${MAX_SCORE_TARGET}. Try repeat until score 3.`);
+        }
+        if (!scoreIsSet) {
+          return fail(lineNo, `Line ${lineNo}: set score first, then use repeat until. Try set score 0 at the top.`);
+        }
+        if (stack.filter((frame) => frame.kind === 'repeat' || frame.kind === 'repeat-until').length >= MAX_REPEAT_DEPTH) {
+          return fail(lineNo, `Line ${lineNo}: repeats can only go 2 deep. Take out one repeat.`);
+        }
+        if (blockDepth() >= MAX_BLOCK_DEPTH) {
+          return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
+        }
+        const untilNode = { type: 'repeat-until', target, body: [], line: lineNo };
+        currentBody().push(untilNode);
+        stack.push({ kind: 'repeat-until', node: untilNode, body: untilNode.body, line: lineNo });
+      } else {
+        if (parts.length === 1) {
+          return fail(lineNo, `Line ${lineNo}: tell repeat how many times. Try repeat 3.`);
+        }
+        if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
+          return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to 9. Try repeat 3.`);
+        }
+        const count = Number(parts[1]);
+        if (count < 1 || count > 9) {
+          return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to 9. Try repeat 3.`);
+        }
+        if (stack.filter((frame) => frame.kind === 'repeat' || frame.kind === 'repeat-until').length >= MAX_REPEAT_DEPTH) {
+          return fail(lineNo, `Line ${lineNo}: repeats can only go 2 deep. Take out one repeat.`);
+        }
+        if (blockDepth() >= MAX_BLOCK_DEPTH) {
+          return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
+        }
+        const node = { type: 'repeat', count, body: [], line: lineNo };
+        currentBody().push(node);
+        stack.push({ kind: 'repeat', node, body: node.body, line: lineNo });
+        multiplier *= count;
       }
-      if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
-        return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to 9. Try repeat 3.`);
-      }
-      const count = Number(parts[1]);
-      if (count < 1 || count > 9) {
-        return fail(lineNo, `Line ${lineNo}: repeat needs a number from 1 to 9. Try repeat 3.`);
-      }
-      if (stack.filter((frame) => frame.kind === 'repeat').length >= MAX_REPEAT_DEPTH) {
-        return fail(lineNo, `Line ${lineNo}: repeats can only go 2 deep. Take out one repeat.`);
-      }
-      if (blockDepth() >= MAX_BLOCK_DEPTH) {
-        return fail(lineNo, `Line ${lineNo}: blocks can only go 3 deep. Take out one repeat or if.`);
-      }
-      const node = { type: 'repeat', count, body: [], line: lineNo };
-      currentBody().push(node);
-      stack.push({ kind: 'repeat', node, body: node.body, line: lineNo });
-      multiplier *= count;
     } else if (word === 'else') {
       if (parts.length > 1) {
         return fail(lineNo, `Line ${lineNo}: type else by itself.`);
@@ -227,6 +304,9 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
     if (open.kind === 'if') {
       return fail(open.line, `Line ${open.line}: this if has no end. Type end to close it.`);
     }
+    if (open.kind === 'repeat-until') {
+      return fail(open.line, `Line ${open.line}: this repeat until has no end. Type end to close it.`);
+    }
     return fail(open.line, `Line ${open.line}: this repeat has no end.`);
   }
 
@@ -247,6 +327,10 @@ export function parseProgram(source, { allowRepeat = true, allowCommands = true 
           expandNodes(node.body, depth);
           if (expandError) return;
         }
+      } else if (node.type === 'repeat-until') {
+        // Count the body once here. The runner repeats it and enforces the cap.
+        expandNodes(node.body, depth);
+        if (expandError) return;
       } else if (node.type === 'if') {
         expandNodes(node.then, depth);
         if (expandError) return;
@@ -287,7 +371,7 @@ function findCallCycle(root, commands) {
     for (const node of nodes) {
       if (!node) continue;
       if (node.type === 'call') out.push(node);
-      else if (node.type === 'repeat' || node.type === 'teach') callsIn(node.body, out);
+      else if (node.type === 'repeat' || node.type === 'repeat-until' || node.type === 'teach') callsIn(node.body, out);
       else if (node.type === 'if') {
         callsIn(node.then, out);
         callsIn(node.else, out);

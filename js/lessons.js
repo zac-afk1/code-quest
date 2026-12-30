@@ -18,12 +18,16 @@ import * as part1 from './parts/world1.js';
 import * as part2 from './parts/world2.js';
 import * as part3 from './parts/world3.js';
 import * as part4 from './parts/world4.js';
+import * as part5 from './parts/practice-order.js';
+import * as part6 from './parts/practice-loops.js';
+import * as part7 from './parts/practice-events.js';
+import * as part8 from './parts/practice-if.js';
 
 /* Extra lesson content lives in js/parts/*.js so several chats can work at
    the same time without editing this file. A part file exports `lessons`
    (same shape as below). A part lesson whose id matches a lesson
    below replaces it. */
-const PARTS = [part1, part2, part3, part4];
+const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8];
 
 export const WORLDS = [
   {
@@ -57,6 +61,14 @@ export const WORLDS = [
     tagline: 'Build a tiny gadget of your very own.',
     icon: 'wrench',
     theme: 'sky',
+  },
+  {
+    id: 'practice-park',
+    number: 5,
+    title: 'Practice Park',
+    tagline: 'Play short puzzles to make your skills strong.',
+    icon: 'target',
+    theme: 'coral',
   },
 ];
 

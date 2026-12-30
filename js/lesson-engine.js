@@ -4,12 +4,14 @@
  * quiz checking, the playground step, the gadget step, star scoring, saving
  * completion, and the end-of-lesson celebration.
  *
- * Step types: teach (art / artSvg), quiz, playground, gadget, typeit, gamemaker.
+ * Step types: teach (art / artSvg), quiz, playground, gadget, typeit, draw, gamemaker.
  * To create a lesson, add data in js/lessons.js or js/parts/*.js.
  *
  * `typeit` steps mount the typed-code pad from js/typeit.js. They behave
  * like playground steps: Next unlocks when the puzzle is solved, a saved
  * solved state counts, and the typed code is saved by TypeIt itself.
+ * `draw` steps mount the World 10 turtle pad from js/turtle.js and unlock
+ * Next when the pen passes near every guide dot (saved under codeQuest.draw.v1).
  */
 
 import { getProfileMeta } from './config.js';
@@ -22,6 +24,7 @@ import { Celebrate } from './celebrate.js';
 import { UI } from './ui.js';
 import { Playground } from './playground.js';
 import { TypeIt } from './typeit.js';
+import { Turtle } from './turtle.js';
 import { Gadget } from './gadget.js';
 import { GameMaker } from './gamemaker.js';
 
@@ -56,11 +59,13 @@ function mount(container, lessonId, options = {}) {
   let speechToken = 0;
   let activePlayground = null;
   let activeTypeIt = null;
+  let activeTurtle = null;
   let activeGadget = null;
   let activeGameMaker = null;
   let quizState = new Map();
   let playgroundSolved = new Map();
   let typeitSolved = new Map();
+  let drawSolved = new Map();
   let gadgetDone = new Map();
   let gamemakerDone = new Map();
   const timers = new Set();
@@ -215,6 +220,10 @@ function mount(container, lessonId, options = {}) {
       if (step.requireGoal === false) return true;
       return Boolean(typeitSolved.get(index));
     }
+    if (step.type === 'draw') {
+      if (step.requireGoal === false) return true;
+      return Boolean(drawSolved.get(index));
+    }
     if (step.type === 'gadget') {
       if (step.requireGoal === false) return true;
       return Boolean(gadgetDone.get(index));
@@ -244,6 +253,7 @@ function mount(container, lessonId, options = {}) {
       if (step.requireGoal === false) return true;
       if (step.type === 'playground') return Boolean(playgroundSolved.get(index));
       if (step.type === 'typeit') return Boolean(typeitSolved.get(index));
+      if (step.type === 'draw') return Boolean(drawSolved.get(index));
       if (step.type === 'gamemaker') return Boolean(gamemakerDone.get(index));
       return true;
     });
@@ -351,6 +361,13 @@ function mount(container, lessonId, options = {}) {
       <div class="pg-mount" data-le="typeit-mount"></div>`;
   }
 
+  function drawHTML(step) {
+    return `${stepHeadHTML(step, 'play', 'pencil')}
+      <p class="lesson-text">${escapeHTML(step.text || '')}</p>
+      ${hearRowHTML()}
+      <div class="pg-mount" data-le="draw-mount"></div>`;
+  }
+
   function gadgetHTML(step) {
     return `${stepHeadHTML(step, 'gadget', 'wrench')}
       <p class="lesson-text">${escapeHTML(step.text || '')}</p>
@@ -369,6 +386,7 @@ function mount(container, lessonId, options = {}) {
     if (step.type === 'quiz') return quizHTML(step, index);
     if (step.type === 'playground') return playgroundHTML(step);
     if (step.type === 'typeit') return typeitHTML(step);
+    if (step.type === 'draw') return drawHTML(step);
     if (step.type === 'gadget') return gadgetHTML(step);
     if (step.type === 'gamemaker') return gamemakerHTML(step);
     return teachHTML(step);
@@ -385,6 +403,10 @@ function mount(container, lessonId, options = {}) {
       activeTypeIt.destroy();
       activeTypeIt = null;
     }
+    if (activeTurtle) {
+      activeTurtle.destroy();
+      activeTurtle = null;
+    }
     if (activeGadget) {
       activeGadget.destroy();
       activeGadget = null;
@@ -395,7 +417,7 @@ function mount(container, lessonId, options = {}) {
     }
     speaking = false;
     const step = currentStep();
-    const cardKind = step.type === 'playground' || step.type === 'typeit'
+    const cardKind = step.type === 'playground' || step.type === 'typeit' || step.type === 'draw'
       ? 'playground'
       : step.type === 'gadget'
         ? 'gadget'
@@ -449,6 +471,26 @@ function mount(container, lessonId, options = {}) {
           profileId,
           onSolved: () => {
             typeitSolved.set(stepIndex, true);
+            updateDock();
+          },
+        });
+      }
+    }
+
+    // Draw steps mount the turtle pad and unlock Next when every guide dot is touched.
+    if (step.type === 'draw') {
+      const dConfig = step.draw || {};
+      const dId = typeof dConfig.id === 'string' ? dConfig.id : 'draw';
+      if (!drawSolved.has(stepIndex)) {
+        const saved = Turtle.getSaved(profileId, dId);
+        drawSolved.set(stepIndex, Boolean(saved && saved.solved));
+      }
+      const mountEl = cardEl.querySelector('[data-le="draw-mount"]');
+      if (mountEl) {
+        activeTurtle = Turtle.mount(mountEl, dConfig, {
+          profileId,
+          onSolved: () => {
+            drawSolved.set(stepIndex, true);
             updateDock();
           },
         });
@@ -584,6 +626,10 @@ function mount(container, lessonId, options = {}) {
       activeTypeIt.destroy();
       activeTypeIt = null;
     }
+    if (activeTurtle) {
+      activeTurtle.destroy();
+      activeTurtle = null;
+    }
     if (activeGadget) {
       activeGadget.destroy();
       activeGadget = null;
@@ -672,6 +718,7 @@ function mount(container, lessonId, options = {}) {
     quizState = new Map();
     playgroundSolved = new Map();
     typeitSolved = new Map();
+    drawSolved = new Map();
     gadgetDone = new Map();
     gamemakerDone = new Map();
     stepIndex = 0;
@@ -749,6 +796,10 @@ function mount(container, lessonId, options = {}) {
       if (activeTypeIt) {
         activeTypeIt.destroy();
         activeTypeIt = null;
+      }
+      if (activeTurtle) {
+        activeTurtle.destroy();
+        activeTurtle = null;
       }
       if (activeGadget) {
         activeGadget.destroy();

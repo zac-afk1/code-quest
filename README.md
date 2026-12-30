@@ -27,10 +27,10 @@ Use a server rather than `file://` when testing, because the app uses ES modules
 - **Lesson engine:** progress dots, drawn art, a **Hear it** read-aloud button, quizzes, playground steps, gadget steps, typed-code steps, stars, a celebration overlay, and replay.
 - **Playground (“Bolt’s Code Pad”, `js/playground.js`):** the child taps blocks to build a program, presses Run, and watches Bolt move on a grid. Includes a **See the code** toggle. Programs and solved state are saved per profile.
 - **Gadget builder (“My Gadget”, `js/gadget.js`):** the child picks a gadget (Pet, Light, Alarm, Music, Counter), adds blocks, presses Play or taps the gadget, and sees it react. Includes **See the code**. Saves under its own key.
-- **Type It (`js/typeit.js`, parser in `js/typeit-parse.js`):** the child types real code words (`move`, `left`, `right`, `repeat N`, `if blocked`, `else`, `end`) into a code box with helper keys and runs them on a grid. World 8 adds `teach NAME ... end` commands and command calls. Saves under its own key.
+- **Type It (`js/typeit.js`):** the child types real code words (`move`, `left`, `right`, `repeat N`, `end`) into a code box with helper keys and runs them on a grid. Saves under its own key.
 - **Bit’s Arcade (`index.html#/arcade`, `js/arcade.js`):** five quick mini games: Bit’s Trail (steps), Loop-o-Matic (loops), Star Pop (events), True or False Gates (conditions), and Coin Jar (variables). Best scores save under its own key. Works with a profile or as a guest.
-- **Lightning Round (`drill.html`, `js/drill.js`):** standalone quiz page with five skills (Order, Loops, Events, Choices, Mixed). Each round has 8 random questions with no repeats, instant feedback, streaks, ranks, and best scores. Saves under its own key.
-- **Grown-up corner (`grownups.html`, `js/grownups.js`):** typed 6th-grade gate question, sound on/off, read-aloud voice picker with Test, per-child lesson progress, and reset of one child’s progress.
+- **Lightning Round (`drill.html`, `js/drill.js`, `js/drill-questions.js`):** standalone quiz page with five skills (Order, Loops, Events, Choices, Mixed). Each round has 8 random questions with no repeats, instant feedback, streaks, ranks, and best scores. Saves under its own key.
+- **Grown-up corner (`grownups.html`, `js/grownups.js`, `js/grownups-report.js`, `js/grownups-cert.js`):** typed 6th-grade gate question, sound on/off, read-aloud voice picker with Test, per-child lesson progress, and reset of one child’s progress.
 - **Touches:** Web Audio sound effects, speech synthesis, confetti and sparkles, Bit the fox mascot, and Bolt the robot, all drawn in SVG/CSS.
 
 ## Worlds (`js/lessons.js`)
@@ -44,23 +44,11 @@ Worlds live in `WORLDS` in `js/lessons.js`. Lessons live in `js/lessons.js` and 
 | 3 | `big-brain` | Big Brain | `grape` | Conditions (if/then choices), variables, and true/false checks. |
 | 4 | `makers-workshop` | Maker’s Workshop | `sky` | Building and running a small gadget with When tapped, Repeat, and Count blocks. |
 | 5 | `practice-park` | Practice Park | `coral` | Short puzzle drills: step order, loops, events (When tapped), choices (If blocked, turn). |
-| 6 | `type-it` | Type It | `teal` | Typing real code words on a grid: `move`, `left`, `right`, `repeat N`, `if blocked`, `else`, `end`. |
-| 7 | `game-maker` | Game Maker | `plum` | Building a tiny game with rules and playing it. |
-| 8 | `make-a-command` | Make a Command | `mint` | Code reuse: `teach NAME ... end` to make a new word, then call it again and again. |
-
-Current totals: 8 worlds, 48 quests, up to 144 stars (all lessons have `maxStars: 3`). UI and grown-up views read these numbers from `js/lessons.js`; do not hardcode them in screens.
-
-World 8 lessons (`js/parts/world8-commands.js`):
-
-| Lesson id | Title | Teaches |
-| --- | --- | --- |
-| `make-teach-a-word` | Teach a Word | A command is a named list of steps. `teach go` with 3 moves, then call `go` two times. |
-| `make-one-name-many-times` | One Name, Many Times | A command that turns (`teach side` with `move 3` and `right`), called 4 times with `repeat 4` to walk a square. |
-| `make-word-with-choice` | Word with a Choice | A command with `if blocked` / `else` inside, called twice in different places. |
+| 6 | `type-it` | Type It | `teal` | Typing real code words on a grid: `move`, `left`, `right`, `repeat N`, `end`. |
 
 Notes from the code:
 
-- `js/parts/world1.js`, `world2.js`, `world3.js`, `world4.js`, `world6-typeit.js`, `world6-typeit-2.js`, `world7-gamemaker.js`, and `world8-commands.js` replace the base placeholders (and add extra lessons) for Worlds 1–4 and 6–8.
+- `js/parts/world1.js`, `world2.js`, `world3.js`, `world4.js`, and `world6-typeit.js` replace the base placeholders (and add extra lessons) for Worlds 1–4 and 6.
 - World 5 lessons currently come from `practice-order.js`, `practice-loops.js`, `practice-events.js`, and `practice-if.js`.
 - `practice-fixit.js` and `practice-mixed.js` are in `js/parts/` but are **not imported** in `js/lessons.js` at the time this README was written, so their lessons do not load. See “Open questions”.
 - At the time this README was written, all visible lessons had `status: 'available'`. Check `js/lessons.js` and the part files for the current state.
@@ -179,25 +167,21 @@ Passed to `TypeIt.mount`. Fields:
 | `goal` | `{ col: 0, row: 0 }` | If on the start cell, moved one cell right automatically. |
 | `obstacles` | `[]` | Array of `{ col, row }`. |
 | `allowRepeat` | `false` | Set `true` to allow `repeat`/`end` and show those helper keys. (Different from Playground, where Repeat defaults on.) |
-| `allowCommands` | `false` | Set `true` to allow `teach NAME ... end` and command calls, and show the **Teach** helper key. World 8 sets this to `true`. |
 | `starter` | `''` | Starting text in the code box. Ignored when a saved code exists. |
 | `winText` | `'You did it! Bolt reached the star!'` | Success message. |
 | `hint` | `''` | Shown after two failed runs without an edit in between. |
 | `ariaLabel` | auto | Grid description for screen readers; Bolt’s live position is appended. |
 
-Typed-code syntax (`js/typeit-parse.js`, `parseProgram`, used by `js/typeit.js`):
+Typed-code syntax (`js/typeit.js`, `parseProgram`):
 
 - One command per line. Only letters, numbers, and spaces are needed.
 - `move` moves one step. `move 3` moves 3 steps (1–8). `forward` and `forward 3` are accepted too.
 - `left` / `right` turn in place. `turn left` / `turn right` are accepted too.
 - `repeat 4` starts a loop (1–9). `end` closes it. Repeats nest up to 2 deep.
-- `if blocked` runs the lines inside only when a rock or the edge is ahead. `else` runs the lines inside when the way is clear. `end` closes it.
-- `teach NAME` starts a command and `end` closes it (World 8, `allowCommands: true`). `NAME` is one word of 3–10 lowercase letters, a–z, and cannot be an existing word (`move`, `left`, `right`, `turn`, `repeat`, `if`, `else`, `end`, `teach`); `go` is also allowed for the first World 8 lesson. After it is defined, `NAME` on its own line runs the command. Calls work inside `repeat` and `if blocked` / `else`, and a `teach` block can call commands taught earlier. A `teach` block cannot hold another `teach` and a command cannot call itself (directly or through another command).
-- Command mistakes get kid-friendly messages: `teach` with no name, a bad name, a missing `end`, a word that was never taught (“I don't know the word 'jump'. Did you teach it?”), or a self-call.
 - Forgiving rules: capital letters are ignored, extra spaces and blank lines are ignored, and Windows/Unix line endings both work.
-- Limits: at most 3 commands taught per puzzle, 80 code lines, 6 nested calls, 200 expanded actions, and 2000 saved characters. The action limit stops a program from hanging the page.
+- Limits: at most 200 expanded actions; saved code is capped at 2000 characters.
 - Mistakes get a kid-friendly message with the line number: unknown words, bad numbers, missing `end`, an extra `end`, a repeat that is too deep, or a repeat when `allowRepeat` is false. The bad line glows in the line-number gutter. Empty code gets a “type some code first” message.
-- Helper keys (`Move`, `Left`, `Right`, `Repeat`, `If blocked`, `Else`, `Teach`, `End`) insert their word at the cursor on a fresh line if needed. `Teach` inserts `teach ` and shows only when `allowCommands` is true. The code box has line numbers, auto-grow, and no autocorrect/autocapitalize.
+- Helper keys (`Move`, `Left`, `Right`, `Repeat`, `End`) insert their word at the cursor on a fresh line if needed. The code box has line numbers, auto-grow, and no autocorrect/autocapitalize.
 - Mount: `TypeIt.mount(container, config, { profileId, onSolved, state? })` returns `{ getSolved(), getCode(), run(), destroy() }`. Also exports `TypeIt.getSaved(profileId, id)`, `TypeIt.parseProgram`, and `TypeIt.STORAGE_KEY`.
 
 ## Save keys
@@ -208,7 +192,7 @@ The main save key is still `codeQuest.save.v1` (owned by `js/state.js`). Several
 | --- | --- | --- |
 | `codeQuest.save.v1` | `js/state.js` | `{ version: 1, settings: { soundOn, voiceURI }, players: [{ id, name, avatar, color, look: { creature, colour, hat, extra } }], profiles: { [playerId]: { lessons: { [lessonId]: { completed, stars, plays, lastPlayedAt } }, playgrounds: { [playgroundId]: { program, solved, updatedAt } } } }, updatedAt }`. Settings, players and lesson/playground progress. `avatar` and `color` mirror `look.creature` and `look.colour`. A very old save with only `profiles` (no `players` list) is migrated to the old starter players on load. |
 | `codeQuest.gadget.v1` | `js/gadget.js` | `{ [profileId]: { [builderId]: { gadget, program: [{ type, times? }], updatedAt } } }`. No version field. |
-| `codeQuest.typeit.v1` | `js/typeit.js` | `{ version: 1, profiles: { [profileId]: { [puzzleId]: { code, solved, updatedAt } } } }`. Holds both World 6 Type It puzzles and World 8 Make a Command puzzles. |
+| `codeQuest.typeit.v1` | `js/typeit.js` | `{ version: 1, profiles: { [profileId]: { [puzzleId]: { code, solved, updatedAt } } } }`. |
 | `codeQuest.drill.v1` | `js/drill.js` | `{ version: 1, profiles: { pip, dot: { best: { order, loops, events, choices, mixed }, rounds } } }`. Best score (0–8) per skill and total rounds. |
 | `codeQuest.arcade.v1` | `js/arcade.js` | `{ version: 1, players: { pip, dot, guest: { [gameId]: { best, plays, lastPlayedAt } } }, updatedAt }`. Game ids: `path`, `loops`, `events`, `gates`, `coins`. |
 | `codeQuest.seecode.v1` | `js/playground.js` and `js/gadget.js` (shared) | `'1'` or `'0'`: whether the **See the code** panel is open. Not per profile. |
@@ -327,8 +311,8 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | File | Owns | Notes for editors |
 | --- | --- | --- |
 | `index.html` | App shell for home, map, lessons, and arcade | `#app`, `#modal-root`, `#fx-layer`, meta tags, favicon as inline SVG. Loads `js/arcade.js` and `js/app.js`. Links `style.css`, `gadget.css`, `pc.css`, `arcade.css`, `gamemaker.css`, `character.css`. |
-| `drill.html` | Lightning Round shell | Loads `js/drill.js`. Links `style.css`, `pc.css`, `drill.css`, `character.css`. |
-| `grownups.html` | Grown-up corner shell | Loads `js/grownups.js`. Links `style.css`, `pc.css`, `character.css`. |
+| `drill.html` | Lightning Round shell | Loads `js/drill-questions.js` then `js/drill.js`. Links `style.css`, `pc.css`, `drill.css`, `character.css`. |
+| `grownups.html` | Grown-up corner shell | Loads `js/grownups-report.js`, `js/grownups-cert.js`, then `js/grownups.js`. Links `style.css`, `pc.css`, `character.css`. |
 | `css/style.css` | Stylesheet entry | Imports `base.css`, `lesson.css`, `grownups.css`, `practice-park.css`, `typeit.css` in that order. Keep HTML linked to this file. |
 | `css/base.css` | Core styles | Design tokens, reset, shared UI, scenery, home, quest map, world themes, modals, lesson engine, playground, grown-up styles, responsive and reduced-motion rules. |
 | `css/lesson.css` | Lesson/playground part | Modals, toast, effects, lesson engine, celebration, playground. |
@@ -346,14 +330,14 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `js/creator.js` | Character creator sheet | Live preview, name box, buddy / colour / hat / face extra rows. Saves through `State.addProfile` or `State.updateProfile`. |
 | `js/state.js` | Main save file | Only module for `codeQuest.save.v1`: schema, sanitizing, lesson and playground records, settings, summaries, reset. |
 | `js/lessons.js` | Worlds, base lessons, part merging, lookup helpers, read-aloud rule | Imports the part files and exposes `WORLDS`, `LESSONS`, `getWorld`, `getLesson`, `getLessonNumber`, `getLessonIds`, `getLessonMaxStars`, `getTotalStars`, `getWorldsWithLessons`, `getReadAloudText`. |
-| `js/parts/*.js` | Lesson content by world/topic | Each exports `lessons`. See “Add a lesson”. World 8 lives in `js/parts/world8-commands.js`. |
+| `js/parts/*.js` | Lesson content by world/topic | Each exports `lessons`. See “Add a lesson”. |
 | `js/app.js` | App router and home/map screens | Hash routes `#/home`, `#/map`, `#/lesson/<id>`, `#/arcade`. Profile pick, trail drawing, coming-soon modal, opens `js/creator.js`, mounts `LessonEngine` and `Arcade`. |
 | `js/lesson-engine.js` | Lesson player | Runs steps, dots, Hear it, quizzes, mounts Playground / TypeIt / Gadget, star scoring, completion saving, celebration, replay. |
 | `js/playground.js` | Block playground component | Blocks, nested Repeat, When tapped events, If blocked, See the code, Bolt grid runner, hint, save callbacks. |
 | `js/gadget.js` | Gadget builder component | Gadget picker, flat block program, runner, checklist/goal evaluation, See the code, `codeQuest.gadget.v1`. |
-| `js/typeit.js` | Type It component | Code box, helper keys, Bolt grid runner, `codeQuest.typeit.v1`. |
-| `js/typeit-parse.js` | Typed-code parser | Turns typed lines into a program tree and action list. Handles `teach NAME ... end`, command calls, limits, and friendly line messages. |
-| `js/drill.js` | Lightning Round page | Skill pickers, question banks, 8-question rounds, ranks, `codeQuest.drill.v1`. |
+| `js/typeit.js` | Type It component | Code box, helper keys, parser with line messages, Bolt grid runner, `codeQuest.typeit.v1`. |
+| `js/drill-questions.js` | Lightning Round question bank | Five skills, question banks, ranks, shuffle, 8-question round builder. No DOM or storage. |
+| `js/drill.js` | Lightning Round page | Skill pickers, round flow, speech, scoring, `codeQuest.drill.v1`. |
 | `js/arcade.js` | Arcade room and game frame | Game list, scores, `codeQuest.arcade.v1`, `Arcade.mount`. |
 | `js/arcade-games1.js` | Arcade games part 1 | `playPath` (Bit’s Trail), `playLoops` (Loop-o-Matic). |
 | `js/arcade-games2.js` | Arcade games part 2 | `playEvents` (Star Pop), `playGates` (True or False Gates), `playCoins` (Coin Jar). |
@@ -362,6 +346,8 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `js/audio.js` | Sound effects | Web Audio tones only. `Sound.play(name)`. |
 | `js/speech.js` | Read-aloud engine | Voice list, Safari-friendly auto voice, `speak`, `stop`. Does not choose lesson text. |
 | `js/celebrate.js` | Confetti and sparkles | DOM + CSS effects. Both respect reduced motion. |
+| `js/grownups-report.js` | Grown-up report data | Reads the separate feature stores and builds one child's report. No DOM. |
+| `js/grownups-cert.js` | Grown-up certificate | Certificate markup, cert print root, printing. |
 | `js/grownups.js` | Gate and grown-up panel | Gate question bank, settings, voice picker, progress cards, reset confirmation. |
 | `README.md` | This guide | Update it when you add a step type, save field, key, or public API. |
 
@@ -482,6 +468,7 @@ Also check:
 
 - `js/parts/practice-fixit.js` and `js/parts/practice-mixed.js` exist on `main`, but `js/lessons.js` does not import them or list them in `PARTS`, so their lessons do not load. Should they be registered?
 - `index.html` meta description and home pill say “Ages 8–9”, while the project brief says kids aged 6 to 10. Which age range should the copy show?
+- `css/gamemaker.css` is an empty stub, `index.html` links it, and `css/practice-park.css` has a `plum` theme, but there is no Game Maker world in `WORLDS` and no Game Maker code. Is a Game Maker world planned, and who owns it?
 - `State.resetProfile` (used by the grown-up panel) clears only `codeQuest.save.v1`. Separate keys (`gadget`, `typeit`, `drill`, `arcade`, `seecode`) are not cleared. Is reset meant to clear all of a child’s data?
 - The header comment in `js/lessons.js` still lists only `teach`, `quiz`, and `playground` step types even though the engine supports `gadget` and `typeit` too. It is a stale comment, not a behaviour bug.
 - The old rule said “keep one save key”, but four feature modules and the see-code flag now use separate keys. This README describes the current keys; confirm the separate-key pattern is the intended direction for new features.

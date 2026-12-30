@@ -1,22 +1,56 @@
 /**
  * Code Quest — saved progress and settings.
- * Owns: the single localStorage save key, reading/writing progress,
- * lesson completion records, playground state, settings, and reset.
+ * Owns: the single localStorage save key, the saved player list, reading and
+ * writing progress, lesson completion records, playground state, settings,
+ * adding/renaming/deleting players, and reset.
  * All UI code reads and writes through this module.
+ *
+ * Save shape (codeQuest.save.v1):
+ *   {
+ *     version: 1,
+ *     settings: { soundOn, voiceURI },
+ *     players: [{ id, name, avatar, color }],
+ *     profiles: { [playerId]: { lessons: {...}, playgrounds: {...} } },
+ *     updatedAt
+ *   }
+ * An older save with only `profiles` (pip and dot, no `players` list) is
+ * migrated on load: Pip and Dot are added with their names, avatars and
+ * colours, and their progress is kept.
  */
 
-import { CONFIG, getProfileMeta } from './config.js';
+import {
+  CONFIG,
+  DEFAULT_PROFILES,
+  decorateProfile,
+  getProfileMeta,
+  makeProfileId,
+  sanitizeName,
+  sanitizePlayer,
+  sanitizePlayerList,
+  setProfileList,
+} from './config.js';
 
 function makeProfileProgress() {
   return { lessons: {}, playgrounds: {} };
 }
 
+function defaultPlayerList() {
+  return DEFAULT_PROFILES.map((profile) => ({
+    id: profile.id,
+    name: profile.name,
+    avatar: profile.avatar,
+    color: profile.color,
+  }));
+}
+
 function makeDefaultSave() {
+  const players = defaultPlayerList();
   const profiles = {};
-  for (const profile of CONFIG.PROFILES) profiles[profile.id] = makeProfileProgress();
+  for (const player of players) profiles[player.id] = makeProfileProgress();
   return {
     version: 1,
     settings: { soundOn: true, voiceURI: '' },
+    players,
     profiles,
     updatedAt: null,
   };
@@ -40,37 +74,48 @@ function plainClone(value) {
   }
 }
 
+function sanitizeProgress(rawProfile) {
+  const progress = makeProfileProgress();
+  if (!rawProfile || typeof rawProfile !== 'object') return progress;
+
+  const rawLessons = rawProfile.lessons && typeof rawProfile.lessons === 'object' ? rawProfile.lessons : {};
+  for (const [lessonId, record] of Object.entries(rawLessons)) {
+    if (!safeKey(lessonId) || !record || typeof record !== 'object') continue;
+    progress.lessons[lessonId] = {
+      completed: record.completed === true,
+      stars: clampInt(record.stars ?? 0, 0, 12),
+      plays: Math.max(0, Math.floor(Number(record.plays) || 0)),
+      lastPlayedAt: typeof record.lastPlayedAt === 'string' ? record.lastPlayedAt : null,
+    };
+  }
+
+  const rawPlaygrounds = rawProfile.playgrounds && typeof rawProfile.playgrounds === 'object' ? rawProfile.playgrounds : {};
+  for (const [playgroundId, data] of Object.entries(rawPlaygrounds)) {
+    if (!safeKey(playgroundId) || !data || typeof data !== 'object') continue;
+    const clone = plainClone(data);
+    if (clone) progress.playgrounds[playgroundId] = clone;
+  }
+
+  return progress;
+}
+
 /** Accept only data that can be safely read back into the save file. */
 function sanitizeSave(raw) {
   const clean = makeDefaultSave();
   if (!raw || typeof raw !== 'object') return clean;
 
+  const rawProfiles = raw.profiles && typeof raw.profiles === 'object' ? raw.profiles : {};
+
+  /* Older saves have no `players` list. Give them Pip and Dot and keep progress. */
+  clean.players = Array.isArray(raw.players) ? sanitizePlayerList(raw.players) : defaultPlayerList();
+  clean.profiles = {};
+  for (const player of clean.players) {
+    clean.profiles[player.id] = sanitizeProgress(rawProfiles[player.id]);
+  }
+
   if (raw.settings && typeof raw.settings === 'object') {
     clean.settings.soundOn = raw.settings.soundOn !== false;
     clean.settings.voiceURI = typeof raw.settings.voiceURI === 'string' ? raw.settings.voiceURI : '';
-  }
-
-  for (const profile of CONFIG.PROFILES) {
-    const rawProfile = raw.profiles && raw.profiles[profile.id];
-    if (!rawProfile || typeof rawProfile !== 'object') continue;
-
-    const rawLessons = rawProfile.lessons && typeof rawProfile.lessons === 'object' ? rawProfile.lessons : {};
-    for (const [lessonId, record] of Object.entries(rawLessons)) {
-      if (!safeKey(lessonId) || !record || typeof record !== 'object') continue;
-      clean.profiles[profile.id].lessons[lessonId] = {
-        completed: record.completed === true,
-        stars: clampInt(record.stars ?? 0, 0, 12),
-        plays: Math.max(0, Math.floor(Number(record.plays) || 0)),
-        lastPlayedAt: typeof record.lastPlayedAt === 'string' ? record.lastPlayedAt : null,
-      };
-    }
-
-    const rawPlaygrounds = rawProfile.playgrounds && typeof rawProfile.playgrounds === 'object' ? rawProfile.playgrounds : {};
-    for (const [playgroundId, data] of Object.entries(rawPlaygrounds)) {
-      if (!safeKey(playgroundId) || !data || typeof data !== 'object') continue;
-      const clone = plainClone(data);
-      if (clone) clean.profiles[profile.id].playgrounds[playgroundId] = clone;
-    }
   }
 
   return clean;
@@ -97,9 +142,24 @@ function persist() {
   }
 }
 
+function syncRegistry(save) {
+  setProfileList(save.players);
+}
+
 function ensureSave() {
-  if (!cache) cache = readStorage();
+  if (!cache) {
+    cache = readStorage();
+    syncRegistry(cache);
+  }
   return cache;
+}
+
+function hasProfile(save, profileId) {
+  return Boolean(profileId) && save.players.some((player) => player.id === profileId);
+}
+
+function findPlayer(save, profileId) {
+  return save.players.findIndex((player) => player.id === profileId);
 }
 
 function ensureProfile(profileId) {
@@ -108,16 +168,48 @@ function ensureProfile(profileId) {
   return save.profiles[profileId];
 }
 
+/* Per-player records that other modules keep in their own storage keys. */
+const EXTRA_PROFILE_KEYS = [
+  'codeQuest.gadget.v1',
+  'codeQuest.typeit.v1',
+  'codeQuest.arcade.v1',
+  'codeQuest.drill.v1',
+];
+
+/** Remove one player from the separate per-player stores (best effort). */
+function removeExtraProfileData(profileId) {
+  for (const key of EXTRA_PROFILE_KEYS) {
+    try {
+      const text = window.localStorage.getItem(key);
+      if (!text) continue;
+      const store = JSON.parse(text);
+      if (!store || typeof store !== 'object') continue;
+      let changed = false;
+      for (const bucket of [store, store.profiles, store.players]) {
+        if (bucket && typeof bucket === 'object' && Object.prototype.hasOwnProperty.call(bucket, profileId)) {
+          delete bucket[profileId];
+          changed = true;
+        }
+      }
+      if (changed) window.localStorage.setItem(key, JSON.stringify(store));
+    } catch (error) {
+      // Optional other-module data: deleting the player still works without it.
+    }
+  }
+}
+
 export const State = {
   /** Load the save from localStorage (falls back to a clean in-memory save). */
   load() {
     cache = readStorage();
+    syncRegistry(cache);
     return cache;
   },
 
   /** Read the save again, e.g. after browser back-forward cache restore. */
   reload() {
     cache = readStorage();
+    syncRegistry(cache);
     return cache;
   },
 
@@ -138,6 +230,82 @@ export const State = {
     return settings[key];
   },
 
+  /* ---------------- Players ---------------- */
+
+  /** Every saved player, in saved order. */
+  getProfiles() {
+    const save = ensureSave();
+    return save.players.map((player) => decorateProfile({ ...player }));
+  },
+
+  /** One saved player with display fields, or null. */
+  getProfile(profileId) {
+    const save = ensureSave();
+    const player = save.players.find((item) => item.id === profileId);
+    return player ? decorateProfile({ ...player }) : null;
+  },
+
+  /** Make a new player with empty progress. Returns the saved player or null. */
+  addProfile({ name, avatar, color } = {}) {
+    const save = ensureSave();
+    const cleanName = sanitizeName(name);
+    if (!cleanName) return null;
+
+    const usedIds = [...save.players.map((player) => player.id), ...Object.keys(save.profiles)];
+    const id = makeProfileId(cleanName, usedIds);
+    const player = sanitizePlayer({ id, name: cleanName, avatar, color }, save.players.length);
+    if (!player) return null;
+
+    save.players.push(player);
+    save.profiles[id] = makeProfileProgress();
+    syncRegistry(save);
+    persist();
+    return decorateProfile({ ...player });
+  },
+
+  /** Rename a player or change their buddy or colour. Progress stays. */
+  updateProfile(profileId, { name, avatar, color } = {}) {
+    const save = ensureSave();
+    const index = findPlayer(save, profileId);
+    if (index < 0) return null;
+
+    const current = save.players[index];
+    const nextName = name === undefined ? current.name : sanitizeName(name);
+    if (!nextName) return null;
+
+    const next = sanitizePlayer(
+      {
+        id: current.id,
+        name: nextName,
+        avatar: avatar === undefined ? current.avatar : avatar,
+        color: color === undefined ? current.color : color,
+      },
+      index,
+    );
+    if (!next) return null;
+
+    save.players[index] = next;
+    syncRegistry(save);
+    persist();
+    return decorateProfile({ ...next });
+  },
+
+  /** Delete a player and all of their progress. Other players stay the same. */
+  removeProfile(profileId) {
+    const save = ensureSave();
+    const index = findPlayer(save, profileId);
+    if (index < 0) return false;
+
+    save.players.splice(index, 1);
+    delete save.profiles[profileId];
+    removeExtraProfileData(profileId);
+    syncRegistry(save);
+    persist();
+    return true;
+  },
+
+  /* ---------------- Progress ---------------- */
+
   getLessonProgress(profileId, lessonId) {
     const profile = ensureProfile(profileId);
     const record = profile.lessons[lessonId];
@@ -151,7 +319,8 @@ export const State = {
    * Returns { record, earned, improved, firstCompletion }.
    */
   completeLesson(profileId, lessonId, { stars = 1, maxStars = CONFIG.DEFAULT_MAX_STARS } = {}) {
-    if (!getProfileMeta(profileId) || !safeKey(lessonId)) {
+    const save = ensureSave();
+    if (!hasProfile(save, profileId) || !getProfileMeta(profileId) || !safeKey(lessonId)) {
       return { record: { completed: false, stars: 0, plays: 0, lastPlayedAt: null }, earned: 0, improved: false, firstCompletion: false };
     }
     const profile = ensureProfile(profileId);
@@ -181,7 +350,8 @@ export const State = {
   },
 
   savePlayground(profileId, playgroundId, data) {
-    if (!getProfileMeta(profileId) || !safeKey(playgroundId)) return null;
+    const save = ensureSave();
+    if (!hasProfile(save, profileId) || !getProfileMeta(profileId) || !safeKey(playgroundId)) return null;
     const profile = ensureProfile(profileId);
     const record = { ...(plainClone(data) || {}), updatedAt: new Date().toISOString() };
     profile.playgrounds[playgroundId] = record;
@@ -191,6 +361,8 @@ export const State = {
 
   /** { stars, completed, total } for a set of lesson ids. */
   getSummary(profileId, lessonIds = []) {
+    const save = ensureSave();
+    if (!hasProfile(save, profileId)) return { stars: 0, completed: 0, total: lessonIds.length };
     const profile = ensureProfile(profileId);
     let stars = 0;
     let completed = 0;
@@ -206,8 +378,8 @@ export const State = {
 
   /** Clear one child's lessons and playground programs. Settings stay. */
   resetProfile(profileId) {
-    if (!getProfileMeta(profileId)) return false;
     const save = ensureSave();
+    if (!hasProfile(save, profileId) || !getProfileMeta(profileId)) return false;
     save.profiles[profileId] = makeProfileProgress();
     persist();
     return true;

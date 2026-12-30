@@ -4,7 +4,7 @@
  * per-child progress panel, and progress reset.
  */
 
-import { CONFIG, getProfileMeta } from './config.js';
+import { CONFIG, avatarLabel } from './config.js';
 import { State } from './state.js';
 import {
   LESSONS,
@@ -246,12 +246,13 @@ function childCardHTML(profile) {
   const percent = summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : 0;
   const rows = LESSONS.filter((lesson) => getWorld(lesson.worldId)).map((lesson) => lessonRowHTML(lesson, profile.id)).join('');
 
-  return `<article class="child-card child-card--${profile.color}" aria-labelledby="child-${profile.id}-title">
+  const profileId = escapeAttr(profile.id);
+  return `<article class="child-card child-card--${escapeAttr(profile.color)}" aria-labelledby="child-${profileId}-title">
     <header class="child-head">
       <span class="child-avatar">${Art.avatar(profile.avatar)}</span>
       <div class="child-title-wrap">
-        <h3 id="child-${profile.id}-title">${escapeHTML(profile.name)}</h3>
-        <p>${escapeHTML(profile.tagline)}</p>
+        <h3 id="child-${profileId}-title">${escapeHTML(profile.name)}</h3>
+        <p class="child-buddy">Buddy: ${escapeHTML(avatarLabel(profile.avatar))}</p>
       </div>
     </header>
     <div class="child-stats">
@@ -269,7 +270,8 @@ function childCardHTML(profile) {
     </div>
     <ul class="child-lessons" aria-label="${escapeAttr(profile.name)}’s quests">${rows}</ul>
     <div class="child-actions">
-      <button type="button" class="btn btn--danger-ghost btn--small" data-panel-action="reset-profile" data-profile="${profile.id}">${Art.icon('reset')}<span>Reset ${escapeHTML(profile.name)}’s progress</span></button>
+      <button type="button" class="btn btn--danger-ghost btn--small" data-panel-action="reset-profile" data-profile="${profileId}">${Art.icon('reset')}<span>Reset ${escapeHTML(profile.name)}’s progress</span></button>
+      <button type="button" class="btn btn--danger-ghost btn--small child-delete" data-panel-action="delete-profile" data-profile="${profileId}" aria-label="Delete ${escapeAttr(profile.name)}">${Art.icon('trash')}<span>Delete</span></button>
     </div>
   </article>`;
 }
@@ -279,7 +281,11 @@ function renderPanel({ scroll = true } = {}) {
   Speech.stop();
   const settings = State.getSettings();
   const totalStars = getTotalStars();
-  const cards = CONFIG.PROFILES.map((profile) => childCardHTML(profile)).join('');
+  const players = State.getProfiles();
+  const cards = players.map((profile) => childCardHTML(profile)).join('');
+  const progressBody = cards
+    ? `<div class="panel-progress-grid">${cards}</div>`
+    : '<p class="panel-empty">No players yet. Add a player on the home screen to start a quest.</p>';
 
   root.innerHTML = `<section class="view grownups-view">
     <header class="grownups-topbar">
@@ -326,9 +332,9 @@ function renderPanel({ scroll = true } = {}) {
       <section class="panel-section" aria-labelledby="progress-title">
         <div class="panel-section-head">
           <h2 id="progress-title">Player progress</h2>
-          <p>Saved on this device. Up to ${totalStars} stars across ${LESSONS.length} quests.</p>
+          <p>Saved on this device. ${players.length} ${players.length === 1 ? 'player' : 'players'}. Up to ${totalStars} stars across ${LESSONS.length} quests.</p>
         </div>
-        <div class="panel-progress-grid">${cards}</div>
+        ${progressBody}
       </section>
 
       <p class="panel-footnote">${Art.icon('lock')}<span>The grown-up question keeps children out of this page. Progress stays in this browser.</span></p>
@@ -366,7 +372,7 @@ function handleClick(event) {
   }
 
   if (action === 'reset-profile') {
-    const profile = getProfileMeta(target.dataset.profile);
+    const profile = State.getProfile(target.dataset.profile);
     if (!profile) return;
     Sound.play('click');
     UI.openModal({
@@ -385,6 +391,31 @@ function handleClick(event) {
       Sound.play('pop');
       renderPanel({ scroll: false });
       UI.toast(`${profile.name}’s progress was reset.`);
+    });
+    return;
+  }
+
+  if (action === 'delete-profile') {
+    const profile = State.getProfile(target.dataset.profile);
+    if (!profile) return;
+    Sound.play('click');
+    UI.openModal({
+      kicker: 'Grown-ups',
+      title: `Delete ${profile.name}?`,
+      className: 'modal--confirm',
+      content: `<p class="confirm-text">This erases ${escapeHTML(profile.name)}’s progress: stars, finished quests and saved programs. Other players stay the same. This cannot be undone.</p>`,
+      actions: [
+        { label: 'Cancel', value: false, variant: 'ghost' },
+        { label: 'Delete player', value: true, variant: 'danger', icon: 'trash' },
+      ],
+      dismissValue: false,
+    }).then((confirmed) => {
+      if (!confirmed) return;
+      const removed = State.removeProfile(profile.id);
+      if (!removed) return;
+      Sound.play('pop');
+      renderPanel({ scroll: false });
+      UI.toast(`${profile.name} was deleted.`);
     });
   }
 }

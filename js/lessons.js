@@ -10,6 +10,9 @@
  *   teach      { type:'teach', label, title, text, art, artCaption? }
  *   quiz       { type:'quiz', label, title, question, choices:[{ id, text, icon?, correct? }], explain, wrongHint? }
  *   playground { type:'playground', label, title, text, playground:{...}, requireGoal?, hint? }
+ *   gadget     { type:'gadget', label, title, text, gadget:{ id, goal, checklist } }
+ *   typeit     { type:'typeit', label, title, text, typeit:{ id, cols, rows, ... } }
+ *   gamemaker  { type:'gamemaker', label, title, text, gamemaker:{ id, goal, checklist } }
  * Status: 'available' (playable) or 'coming-soon' (locked placeholder).
  * Stars: up to maxStars (default 3): finish + perfect quiz + solve playground.
  */
@@ -24,12 +27,16 @@ import * as part7 from './parts/practice-events.js';
 import * as part8 from './parts/practice-if.js';
 import * as part9 from './parts/world6-typeit.js';
 import * as part10 from './parts/world7-gamemaker.js';
+import * as part11 from './parts/practice-mixed.js';
+import * as part12 from './parts/practice-fixit.js';
+import * as part13 from './parts/world4-more.js';
+import * as part14 from './parts/world3-more.js';
 
 /* Extra lesson content lives in js/parts/*.js so several chats can work at
    the same time without editing this file. A part file exports `lessons`
    (same shape as below). A part lesson whose id matches a lesson
    below replaces it. */
-const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10];
+const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14];
 
 export const WORLDS = [
   {

@@ -14,6 +14,12 @@
   --tone-deep: #0e8f8a;
 }
 
+.pg-tone--pink {
+  --tone: #ff5c9a;
+  --tone-soft: #ffe9f2;
+  --tone-deep: #b21e5a;
+}
+
 .ti-code-wrap {
   --ti-line: 1.8rem;
   --ti-pad-y: 10px;

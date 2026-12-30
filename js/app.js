@@ -177,7 +177,7 @@ function renderHome() {
   appEl.innerHTML = `<section class="view home-view">
     ${Art.homeBackdrop()}
     <header class="home-topbar">
-      <span class="top-pill">${Art.icon('sparkles')}<span>Ages 8–9</span></span>
+      <span class="top-pill">${Art.icon('sparkles')}<span>Ages 6–10</span></span>
       <a class="grownup-link" href="grownups.html" aria-label="Grown-ups: settings and progress">${Art.icon('lock')}<span>Grown-ups</span></a>
     </header>
     <main class="home-main" id="main" tabindex="-1">

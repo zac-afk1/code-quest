@@ -1,1 +1,221 @@
-/* Code Quest — typed-code playground. Filled in by the Type It chat. */
+/* ==========================================================================
+   Code Quest — typed-code playground ("Type It").
+   The board, Bolt, status line, hint, Run and Reset buttons reuse the
+   playground classes (pg-*) from lesson.css, so the look matches the block
+   pad. This file adds the code box, line numbers, helper keys and the
+   wide-screen two-column layout for `.pg.ti`.
+   ========================================================================== */
+
+/* ---------- Helper keys ---------- */
+
+.pg-tone--teal {
+  --tone: #23c7b8;
+  --tone-soft: #e2fbf7;
+  --tone-deep: #0e8f8a;
+}
+
+.ti-code-wrap {
+  --ti-line: 1.8rem;
+  --ti-pad-y: 10px;
+  --ti-pad-x: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ti-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ti-code-head .pg-label {
+  margin: 0;
+}
+
+/* ---------- Code box with line numbers ---------- */
+
+.ti-editor {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 2.5px solid rgba(34, 48, 79, 0.4);
+  border-radius: 18px;
+  background: #f8fbff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ti-editor:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(20, 93, 160, 0.22);
+}
+
+.ti-gutter {
+  flex: 0 0 auto;
+  min-width: 2.4rem;
+  padding: var(--ti-pad-y) 7px var(--ti-pad-y) 8px;
+  overflow: hidden;
+  border-right: 2px solid rgba(34, 48, 79, 0.12);
+  background: #eaf2ff;
+  color: #7c8aa8;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: var(--ti-line);
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ti-ln {
+  display: block;
+  height: var(--ti-line);
+  border-radius: 6px;
+}
+
+.ti-ln.is-error {
+  margin: 0 -3px;
+  padding: 0 3px;
+  background: #ffd9cc;
+  color: #b3260c;
+  font-weight: 900;
+}
+
+.ti-code {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: calc(var(--ti-line) * 5 + var(--ti-pad-y) * 2);
+  margin: 0;
+  padding: var(--ti-pad-y) var(--ti-pad-x);
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #f8fbff;
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: var(--ti-line);
+  letter-spacing: 0.01em;
+  white-space: pre;
+  tab-size: 2;
+  resize: none;
+  outline: none;
+  caret-color: var(--blue-deep);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ti-code:focus,
+.ti-code:focus-visible {
+  outline: none;
+}
+
+.ti-code::placeholder {
+  color: #93a2c0;
+  font-weight: 600;
+  opacity: 1;
+}
+
+/* ---------- Helper buttons: big, one tap adds a word at the cursor ---------- */
+
+.ti-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 7px;
+}
+
+.pg-palette-btn.ti-key {
+  flex-direction: row;
+  gap: 5px;
+  min-height: 50px;
+  padding: 9px 5px 5px;
+  font-size: 0.92rem;
+  line-height: 1.05;
+}
+
+.pg-palette-btn.ti-key .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.pg-palette-btn.ti-key:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(34, 48, 79, 0.2);
+}
+
+/* ---------- Wide screens: board on the left, code box on the right ---------- */
+
+@media (min-width: 700px) {
+  .pg.ti {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "head head"
+      "stage code"
+      "status code"
+      "hint code"
+      "runrow code";
+    align-items: start;
+    gap: 12px 24px;
+  }
+
+  .pg.ti .pg-head {
+    grid-area: head;
+  }
+
+  .pg.ti .pg-stage {
+    grid-area: stage;
+    max-width: none;
+    border-radius: 26px;
+  }
+
+  .pg.ti .pg-status {
+    grid-area: status;
+  }
+
+  .pg.ti .pg-hint {
+    grid-area: hint;
+  }
+
+  .pg.ti .ti-code-wrap {
+    grid-area: code;
+    --ti-line: 2rem;
+  }
+
+  .pg.ti .pg-runrow {
+    grid-area: runrow;
+    align-self: end;
+  }
+
+  .pg.ti .ti-code {
+    font-size: 1.35rem;
+  }
+
+  .pg.ti .ti-gutter {
+    font-size: 0.95rem;
+  }
+
+  .pg.ti .pg-palette-btn.ti-key {
+    min-height: 54px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .pg-palette-btn.ti-key {
+    font-size: 0.84rem;
+  }
+
+  .pg-palette-btn.ti-key .icon {
+    width: 17px;
+    height: 17px;
+  }
+}

@@ -1,5 +1,5 @@
-/* Code Quest — world colours for Practice Park, Type It and Game Maker.
-   Loaded from style.css. */
+/* Code Quest — world colours for Practice Park, Type It, Game Maker and
+   Keep Score. Loaded from style.css. */
 .world-card--coral {
   --wc-bg: #fff0ec;
   --wc-accent: #ff8a6b;
@@ -19,6 +19,13 @@
   --wc-accent: #b57bff;
   --wc-soft: #e6d4fb;
   --wc-deep: #5a2a9c;
+}
+
+.world-card--berry {
+  --wc-bg: #fff0f7;
+  --wc-accent: #f06bb0;
+  --wc-soft: #ffcbe4;
+  --wc-deep: #8f2160;
 }
 
 /* Practice Park has many short drills, so on wide screens its card spans the

@@ -1,7 +1,14 @@
-/* Code Quest — Practice Park world colours. Loaded from style.css. */
+/* Code Quest — world colours for Practice Park and Type It. Loaded from style.css. */
 .world-card--coral {
   --wc-bg: #fff0ec;
   --wc-accent: #ff8a6b;
   --wc-soft: #ffd3c7;
   --wc-deep: #a13a20;
+}
+
+.world-card--teal {
+  --wc-bg: #e9f8fb;
+  --wc-accent: #3fc9d6;
+  --wc-soft: #b7ecf1;
+  --wc-deep: #0f5d68;
 }

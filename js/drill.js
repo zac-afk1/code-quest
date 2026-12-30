@@ -10,6 +10,7 @@
 import { CONFIG, getProfileMeta } from './config.js';
 import { State } from './state.js';
 import { Art } from './art.js';
+import { Character } from './character.js';
 import { Sound } from './audio.js';
 import { Speech } from './speech.js';
 import { Celebrate } from './celebrate.js';
@@ -196,14 +197,16 @@ function recordRound(id, pick, score) {
 function readActiveProfile() {
   let id = '';
   try { id = window.sessionStorage.getItem(CONFIG.ACTIVE_PROFILE_KEY) || ''; } catch (error) { id = ''; }
-  return getProfileMeta(id) ? id : CONFIG.PROFILES[0].id;
+  if (getProfileMeta(id)) return id;
+  const first = CONFIG.PROFILES[0];
+  return first ? first.id : null;
 }
 
 /* App state */
 
 const app = document.getElementById('drill-app');
 const profileId = readActiveProfile();
-const profileMeta = getProfileMeta(profileId);
+const profileMeta = profileId ? getProfileMeta(profileId) : null;
 let store = loadStore();
 
 let screen = 'start';
@@ -352,6 +355,30 @@ function renderStart() {
   streak = 0;
   endInfo = null;
 
+  if (!profileMeta) {
+    app.innerHTML = `<section class="view drill-view" data-screen="start">
+    <header class="drill-topbar drill-topbar--start">
+      <a class="btn btn--ghost btn--small drill-back" href="index.html">${Art.icon('chevron-left')}<span>Back</span></a>
+      <a class="grownup-link" href="grownups.html">${Art.icon('users')}<span>Grown-ups</span></a>
+    </header>
+    <main class="lesson-main drill-main" id="drill-main" tabindex="-1">
+      <div class="drill-hero">
+        <span class="drill-hero__badge" aria-hidden="true">${Art.icon('bolt')}</span>
+        <h1 class="drill-title">Lightning Round</h1>
+        <p class="drill-tagline">Pick a skill. 8 fast questions. Beat your best!</p>
+      </div>
+      <section class="lesson-card drill-pick-card drill-noplayer" aria-labelledby="drill-noplayer-title">
+        <div class="drill-noplayer__art" aria-hidden="true">${Art.mascot({ wave: false })}</div>
+        <h2 class="drill-pick-title" id="drill-noplayer-title">Make your character first</h2>
+        <p class="drill-noplayer__text">Go to the home screen and make a character. Then come back and play!</p>
+        <a class="btn btn--primary" href="index.html">${Art.icon('play')}<span>Make your character</span></a>
+      </section>
+    </main>
+  </section>`;
+    window.scrollTo(0, 0);
+    return;
+  }
+
   const record = profileDrill(profileId);
   const skillButtons = SKILLS.map((skill) => {
     const best = record.best[skill.id] || 0;
@@ -381,7 +408,7 @@ function renderStart() {
         <p class="drill-tagline">Pick a skill. 8 fast questions. Beat your best!</p>
       </div>
       <p class="drill-who">
-        <span class="drill-who__avatar" aria-hidden="true">${Art.avatar(profileMeta.avatar)}</span>
+        <span class="drill-who__avatar" aria-hidden="true">${Character.svg(profileMeta.look)}</span>
         <span>Playing as <strong>${escapeHTML(profileMeta.name)}</strong></span>
       </p>
       <section class="lesson-card drill-pick-card" aria-labelledby="drill-pick-title">

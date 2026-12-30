@@ -41,6 +41,54 @@
   margin: 0;
 }
 
+/* ---------- Score counter (World 9 Keep Score) ---------- */
+
+.ti-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  margin-right: 2px;
+  padding: 3px 10px 3px 7px;
+  border: 2.5px solid rgba(34, 48, 79, 0.35);
+  border-radius: 999px;
+  background: #fff;
+  color: #8f2160;
+  font-family: var(--font-round);
+  font-size: 0.86rem;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.ti-score .icon {
+  width: 17px;
+  height: 17px;
+  color: #f0a500;
+}
+
+.ti-score.is-there {
+  border-color: #23c7b8;
+  background: #e2fbf7;
+  color: #0e6f6a;
+}
+
+.ti-score.is-pulse {
+  animation: ti-score-pop 0.28s ease;
+}
+
+@keyframes ti-score-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ti-score.is-pulse {
+    animation: none;
+  }
+}
+
 /* ---------- Code box with line numbers ---------- */
 
 .ti-editor {

@@ -1,0 +1,872 @@
+/* ==========================================================================
+   Code Quest — Lightning Round (css/drill.css)
+   Loaded by drill.html after style.css and pc.css.
+   Phone first (390 px), then tablet and PC (700 px and up).
+   Shared tokens, buttons, cards, Hear it, quiz feedback, dock, and the
+   celebration overlay come from style.css / pc.css.
+   ========================================================================== */
+
+/* ---------- 1. Page and shell ---------- */
+
+.drill-body {
+  background: #fff9ee;
+}
+
+.drill-shell {
+  background: #fff9ee;
+}
+
+.drill-view {
+  padding-bottom: calc(var(--dock-height) + var(--safe-bottom) + 30px);
+  background-color: #fff9ee;
+  background-image:
+    radial-gradient(rgba(34, 48, 79, 0.055) 1.5px, transparent 1.7px),
+    linear-gradient(180deg, #ffe08a 0px, #fff1c4 190px, #fff9ee 320px);
+  background-repeat: repeat, no-repeat;
+  background-size: 24px 24px, auto;
+}
+
+.drill-view[data-screen="start"] {
+  padding-bottom: calc(30px + var(--safe-bottom));
+}
+
+/* ---------- 2. Top bars ---------- */
+
+.drill-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: calc(10px + var(--safe-top)) max(14px, calc(50% - 266px)) 8px;
+  border-bottom: 2px solid rgba(34, 48, 79, 0.08);
+  background: rgba(255, 247, 224, 0.9);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.drill-topbar--start {
+  background: rgba(255, 240, 178, 0.9);
+}
+
+.drill-exit {
+  width: 44px;
+  height: 44px;
+  border-width: 2.5px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.drill-progress {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+.drill-dots {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.drill-dots .dot--done.dot--right {
+  background: var(--green);
+}
+
+.drill-dots .dot--wrong {
+  background: #ff9a9a;
+  box-shadow: inset 0 0 0 1.5px rgba(34, 48, 79, 0.25);
+}
+
+.drill-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 5px 10px 5px 7px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 rgba(34, 48, 79, 0.22);
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 0.8rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--ink);
+  transition: background 0.2s ease;
+}
+
+.drill-streak__icon {
+  display: inline-flex;
+  color: var(--ink-soft);
+}
+
+.drill-streak__icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.drill-streak.is-hot {
+  background: var(--yellow);
+  animation: drillPop 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.drill-streak.is-hot .drill-streak__icon {
+  color: var(--coral-deep);
+}
+
+/* ---------- 3. Start screen ---------- */
+
+.drill-main {
+  outline: none;
+}
+
+.drill-hero {
+  padding: 2px 2px 0;
+  text-align: center;
+}
+
+.drill-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 6px;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffe678 0%, #ffc533 100%);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  transform: rotate(-6deg);
+}
+
+.drill-hero__badge .icon {
+  width: 34px;
+  height: 34px;
+}
+
+.drill-title {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: clamp(2.05rem, 10vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow:
+    0 5px 0 var(--ink),
+    -3px -2px 0 var(--ink),
+    3px -2px 0 var(--ink),
+    -3px 2px 0 var(--ink),
+    3px 2px 0 var(--ink),
+    -4px 0 0 var(--ink),
+    4px 0 0 var(--ink),
+    0 -3px 0 var(--ink),
+    0 3px 0 var(--ink);
+}
+
+.drill-tagline {
+  display: inline-block;
+  max-width: 100%;
+  margin: 10px 0 0;
+  padding: 6px 14px;
+  border: 2.5px solid rgba(34, 48, 79, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.drill-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 8px auto 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.drill-who strong {
+  font-family: var(--font-round);
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.drill-who__avatar {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 0 rgba(34, 48, 79, 0.16));
+}
+
+.drill-who__avatar .art {
+  width: 100%;
+  height: 100%;
+}
+
+.drill-pick-card {
+  padding: 14px 12px 16px;
+}
+
+.drill-pick-title {
+  margin: 0 0 10px 4px;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.drill-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drill-skill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--sk-bg, #fff8e4);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 4px 0 rgba(34, 48, 79, 0.22);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.drill-skill:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(34, 48, 79, 0.22);
+}
+
+.drill-skill__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 50px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--sk-accent, #ffbe3d);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(-3deg);
+}
+
+.drill-skill__icon .icon {
+  width: 27px;
+  height: 27px;
+}
+
+.drill-skill__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.drill-skill__name {
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.drill-skill__blurb {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+
+.drill-skill__side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.drill-skill__best {
+  padding: 3px 8px;
+  border: 2px solid rgba(34, 48, 79, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.drill-skill__best.is-set {
+  border-color: var(--ink);
+  background: #ffffff;
+  color: var(--sk-deep, var(--ink));
+}
+
+.drill-skill__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.drill-skill__go .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.drill-footnote {
+  margin: 14px 6px 0;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.drill-footnote a {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* ---------- 4. Round screen ---------- */
+
+.drill-card {
+  padding: 16px 14px 18px;
+  outline: none;
+}
+
+.drill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.drill-head .step-kicker {
+  margin-bottom: 0;
+}
+
+.drill-count {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.drill-question {
+  margin: 0;
+  font-family: var(--font-round);
+  font-weight: 900;
+  font-size: clamp(1.32rem, 5.9vw, 1.68rem);
+  line-height: 1.24;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.drill-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.drill-answer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 700;
+  font-size: 1.04rem;
+  line-height: 1.25;
+  box-shadow: 0 4px 0 rgba(34, 48, 79, 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.drill-answer:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(34, 48, 79, 0.2);
+}
+
+.drill-answer .choice-letter {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+}
+
+.drill-answer .choice-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.drill-answer .choice-icon .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.drill-answer__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.drill-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--green);
+  color: #ffffff;
+  animation: drillPop 0.28s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.drill-mark .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.drill-answer.is-correct {
+  background: #dff8ea;
+  box-shadow: 0 4px 0 #7bd6a8;
+}
+
+.drill-answer.is-correct .choice-letter {
+  background: #8be3b5;
+}
+
+.drill-answer.is-wrong {
+  border-color: #d38a8a;
+  background: #fff1f1;
+  box-shadow: 0 4px 0 #f0c4c4;
+}
+
+.drill-answer.is-wrong .choice-letter {
+  background: #ffd4d4;
+  border-color: #c97e7e;
+}
+
+.drill-answer.is-wrong .drill-mark {
+  background: #ff8e8e;
+  border-color: #8e4040;
+}
+
+.drill-answer.is-wrong .drill-answer__text {
+  color: #7c2a2a;
+}
+
+.drill-answer:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.drill-answer:disabled:not(.is-correct):not(.is-wrong) {
+  opacity: 0.5;
+}
+
+.drill-feedback {
+  margin-top: 12px;
+}
+
+.drill-dock .btn--next {
+  flex: 1;
+}
+
+/* ---------- 5. End screen ---------- */
+
+.drill-end-card {
+  padding-bottom: 18px;
+}
+
+.drill-rank-line {
+  margin: 4px auto 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  color: var(--coral-deep);
+}
+
+.drill-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px auto 6px;
+}
+
+.drill-mark-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.drill-mark-dot .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.drill-mark-dot.is-right {
+  background: var(--green);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.drill-mark-dot.is-miss {
+  border-color: #d9a0a0;
+  background: #fff1f1;
+  color: #c97e7e;
+  box-shadow: 0 2px 0 #e6c3c3;
+}
+
+.drill-best-line {
+  margin: 4px auto 14px;
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.drill-best-line strong {
+  color: var(--ink);
+}
+
+.drill-new-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px 2px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.drill-new-best .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--coral-deep);
+}
+
+.drill-rounds {
+  display: block;
+  margin-top: 5px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.drill-end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+
+.drill-end-actions .btn {
+  width: 100%;
+  min-height: 50px;
+}
+
+/* ---------- 6. Small keyframe ---------- */
+
+@keyframes drillPop {
+  0% { transform: scale(0.82); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- 7. Tablet and PC (700 px and up) ---------- */
+
+@media (min-width: 700px) {
+  .drill-topbar {
+    padding: calc(12px + var(--safe-top)) max(20px, calc(50% - 340px)) 10px;
+  }
+
+  .drill-exit {
+    width: 46px;
+    height: 46px;
+  }
+
+  .drill-dots {
+    gap: 8px;
+  }
+
+  .drill-streak {
+    padding: 6px 12px 6px 9px;
+    font-size: 0.9rem;
+  }
+
+  .drill-streak__icon .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .drill-hero {
+    padding-top: 16px;
+  }
+
+  .drill-hero__badge {
+    width: 74px;
+    height: 74px;
+    border-radius: 24px;
+  }
+
+  .drill-hero__badge .icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .drill-tagline {
+    margin-top: 16px;
+    padding: 8px 18px;
+    font-size: 1.04rem;
+  }
+
+  .drill-who {
+    margin: 14px auto 16px;
+    font-size: 0.98rem;
+  }
+
+  .drill-who__avatar {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .drill-pick-card {
+    padding: 20px 20px 22px;
+  }
+
+  .drill-pick-title {
+    margin: 0 0 14px 2px;
+    font-size: 1.45rem;
+  }
+
+  .drill-skills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .drill-skill[data-skill="mixed"] {
+    grid-column: 1 / -1;
+  }
+
+  .drill-skill {
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 22px;
+  }
+
+  .drill-skill__icon {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+  }
+
+  .drill-skill__icon .icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .drill-skill__name {
+    font-size: 1.4rem;
+  }
+
+  .drill-skill__blurb {
+    font-size: 0.92rem;
+  }
+
+  .drill-skill__best {
+    padding: 3px 10px;
+    font-size: 0.78rem;
+  }
+
+  .drill-skill__go {
+    width: 34px;
+    height: 34px;
+  }
+
+  .drill-footnote {
+    margin-top: 18px;
+    font-size: 0.92rem;
+  }
+
+  .drill-card {
+    padding: 24px 26px 26px;
+    border-radius: 30px;
+  }
+
+  .drill-count {
+    font-size: 0.9rem;
+  }
+
+  .drill-question {
+    font-size: 1.75rem;
+  }
+
+  .drill-answers {
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .drill-answer {
+    gap: 12px;
+    min-height: 68px;
+    padding: 12px 16px;
+    border-radius: 22px;
+    font-size: 1.1rem;
+  }
+
+  .drill-answer .choice-letter,
+  .drill-answer .choice-icon {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .drill-answer .choice-letter {
+    font-size: 1.04rem;
+  }
+
+  .drill-answer .choice-icon .icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .drill-mark {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .drill-mark .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .drill-end-card {
+    max-width: 500px;
+    padding: 26px 30px 24px;
+  }
+
+  .drill-rank-line {
+    font-size: 1.08rem;
+  }
+
+  .drill-score-row {
+    gap: 8px;
+  }
+
+  .drill-mark-dot {
+    width: 34px;
+    height: 34px;
+  }
+
+  .drill-mark-dot .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .drill-best-line {
+    font-size: 0.98rem;
+  }
+
+  .drill-end-actions {
+    gap: 11px;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  .drill-end-actions .btn {
+    min-height: 54px;
+  }
+}
+
+@media (hover: hover) and (min-width: 700px) {
+  .drill-skill:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 rgba(34, 48, 79, 0.24);
+  }
+
+  .drill-answer:hover:not(:disabled) {
+    background: #f4fbff;
+  }
+}
+
+/* ---------- 8. Wide desktop (1280 px and up) ---------- */
+
+@media (min-width: 1280px) {
+  .drill-view[data-screen="start"] .drill-main {
+    max-width: 780px;
+  }
+
+  .drill-pick-card {
+    padding: 24px 24px 26px;
+  }
+}
+
+/* ---------- 9. Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .drill-skill:active,
+  .drill-answer:active:not(:disabled),
+  .drill-skill:hover {
+    transform: none;
+  }
+
+  .drill-mark,
+  .drill-streak.is-hot {
+    animation: none;
+  }
+}

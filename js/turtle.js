@@ -360,6 +360,17 @@ function mount(container, config = {}, options = {}) {
     }
   }
 
+  /** On reload of a solved puzzle, mark the dots the saved pen line passed. */
+  function markSavedDots() {
+    if (!everSolved || cfg.freeDraw) return;
+    const parsed = parseDraw(textarea.value);
+    if (!parsed.ok) return;
+    const { points } = traceActions(parsed.actions, cfg.start);
+    for (let index = 1; index < points.length; index += 1) {
+      markDots(points[index - 1], points[index]);
+    }
+  }
+
   function resetDrawing() {
     pos = { ...cfg.start };
     pathPoints = [{ x: pos.x, y: pos.y }];
@@ -663,6 +674,7 @@ function mount(container, config = {}, options = {}) {
 
   placeTurtle(true);
   renderPath();
+  markSavedDots();
   renderDots();
   renderSaved();
   syncEditor();

@@ -141,7 +141,7 @@ function buildReport(profile) {
     loops: doneAny(['loops', 'loop', 'pattern-power']) || extras.drillBest.loops > 0,
     events: doneAny(['events', 'event']) || extras.drillBest.events > 0,
     conditions: doneAny(['conditions', 'true-or-false', 'if-blocked']) || extras.drillBest.choices > 0,
-    typed: doneWorlds.has('type-it') || extras.typeitSolved > 0,
+    typed: doneWorlds.has('type-it') || doneWorlds.has('draw-with-code') || doneAny(['draw-a-line', 'draw-a-square', 'draw-a-house']) || extras.typeitSolved > 0,
     gadget: doneWorlds.has('makers-workshop') || extras.gadgetsSaved > 0,
     game: doneWorlds.has('game-maker') || extras.gamesSaved > 0,
   };

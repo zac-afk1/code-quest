@@ -188,7 +188,7 @@ Names: `tap`, `click`, `step`, `turn`, `pop`, `star`, `unlock`, `win`, `fanfare`
 
 Existing `Art.scene` names: `code-bubble`, `code-everywhere`, `steps-order`. Unknown names fall back to `code-bubble`. Part files draw their own lesson scenes with `artSvg` instead of adding to `js/art.js`.
 
-Existing icon names: `star`, `lock`, `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `play`, `speaker`, `check`, `x`, `plus`, `minus`, `reset`, `trash`, `compass`, `bolt`, `bulb`, `wrench`, `sparkles`, `flag`, `question`, `box`, `move`, `turn-left`, `turn-right`, `repeat`, `list`, `food`, `music`, `shuffle`, `back`, `target`, `settings`, `gamepad`, `phone`, `robot`, `code`, `map`, `home`, `heart`. Unknown names fall back to `star`.
+Existing icon names: `star`, `lock`, `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `play`, `speaker`, `check`, `x`, `plus`, `minus`, `reset`, `trash`, `compass`, `bolt`, `bulb`, `wrench`, `sparkles`, `flag`, `question`, `box`, `move`, `turn-left`, `turn-right`, `repeat`, `list`, `food`, `music`, `shuffle`, `back`, `target`, `users`, `settings`, `gamepad`, `phone`, `robot`, `code`, `map`, `home`, `heart`. Unknown names fall back to `star`.
 
 ### `Celebrate` (`js/celebrate.js`)
 

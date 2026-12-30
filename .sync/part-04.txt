@@ -1,0 +1,88 @@
+frog: avatarFrog,
+dino: avatarDino,
+bunny: avatarBunny,
+penguin: avatarPenguin,
+};
+/* Bolt seen from above. In his own art he faces UP (north), so rotation 0 points him north.
+   His eyes sit at the front edge and his yellow tread and lightning mark sit at the back,
+   so children can always tell which way he is heading. */
+function bolt(className = '') {
+return `<svg class="art art-bolt ${className}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+<g ${SJ(4.2)} stroke-linecap="round">
+<rect x="25" y="74" width="50" height="13" rx="6.5" fill="${Y}"/>
+<rect x="9" y="40" width="13" height="20" rx="6.5" fill="${F}"/>
+<rect x="78" y="40" width="13" height="20" rx="6.5" fill="${F}"/>
+<rect x="16" y="16" width="68" height="66" rx="24" fill="#2fc7c0"/>
+<rect x="22" y="12" width="56" height="34" rx="16" fill="${K}"/>
+<circle cx="38" cy="30" r="8.5" fill="#aefcf2" stroke="none"/>
+<circle cx="62" cy="30" r="8.5" fill="#aefcf2" stroke="none"/>
+<circle cx="38" cy="27" r="3.4" fill="${K}" stroke="none"/>
+<circle cx="62" cy="27" r="3.4" fill="${K}" stroke="none"/>
+<circle cx="36.6" cy="25.2" r="1.2" fill="#ffffff" stroke="none"/>
+<circle cx="60.6" cy="25.2" r="1.2" fill="#ffffff" stroke="none"/>
+<path d="M52.5 54 L45.5 63.5 h4.2 l-1.6 7.5 L56 61 h-4.2 z" fill="${Y}" stroke-width="2.8"/>
+</g>
+</svg>`;
+}
+function sceneCodeBubble() {
+return `<svg class="art art-scene art-scene--code-bubble" viewBox="0 0 360 190" aria-hidden="true" focusable="false">
+<rect width="360" height="190" fill="#c9efff"/>
+<circle cx="326" cy="26" r="46" fill="#ffe36e" opacity=".55"/>
+<circle cx="38" cy="172" r="62" fill="#a9e4ff" opacity=".7"/>
+<path d="M222 26 C224 18 238 17 241 24 C247 16 260 19 259 27 C266 26 271 32 266 36 L224 36 C218 36 217 28 222 26 Z" fill="#ffffff" opacity=".8"/>
+${sparkle(14, 24, 0.8, '#ffffff')}
+${sparkle(342, 148, 0.75, Y)}
+<g class="scene-code-window">
+<rect x="18" y="28" width="196" height="126" rx="18" fill="#ffffff" ${S(5)}/>
+<path d="M22 58 H210" fill="none" ${S(4)}/>
+<circle cx="37" cy="43" r="5" fill="${CORAL}" ${S(2.5)}/>
+<circle cx="53" cy="43" r="5" fill="${Y}" ${S(2.5)}/>
+<circle cx="69" cy="43" r="5" fill="${GREEN}" ${S(2.5)}/>
+<rect x="34" y="72" width="60" height="26" rx="9" fill="#ffe08a" ${S(3)}/>
+<text x="64" y="90" text-anchor="middle" font-size="14" font-weight="800" fill="${K}" font-family="${FONT_MONO}">when</text>
+<rect x="100" y="72" width="48" height="26" rx="9" fill="#ffd0dc" ${S(3)}/>
+<text x="124" y="90" text-anchor="middle" font-size="14" font-weight="800" fill="${K}" font-family="${FONT_MONO}">tap</text>
+<path d="M158 85 H172 M167 80 L173 85 L167 90" fill="none" ${SLJ(3.5)}/>
+<rect x="34" y="108" width="138" height="28" rx="9" fill="#c9f7ef" ${S(3)}/>
+<text x="46" y="127" font-size="15" font-weight="800" fill="${K}" font-family="${FONT_MONO}">say “Hello!”</text>
+<rect class="scene-cursor" x="165" y="113" width="4" height="18" rx="2" fill="${K}"/>
+<circle cx="46" cy="146" r="3" fill="${GREEN}"/>
+<circle cx="58" cy="146" r="3" fill="${T}" opacity=".45"/>
+<circle cx="70" cy="146" r="3" fill="${T}" opacity=".45"/>
+</g>
+<g class="scene-fox" transform="translate(196 46) scale(0.64)">${foxFigure()}</g>
+<g class="scene-bubble">
+<path d="M254 50 L248 68 L278 54 Z" fill="#ffffff" ${SJ(5)}/>
+<rect x="228" y="12" width="112" height="44" rx="19" fill="#ffffff" ${S(5)}/>
+<rect x="238" y="17" width="92" height="9" rx="4" fill="#ffffff"/>
+<text x="284" y="42" text-anchor="middle" font-size="21" font-weight="900" fill="${K}" font-family="${FONT_ROUND}">Hello!</text>
+</g>
+</svg>`;
+}
+function sceneCodeEverywhere() {
+return `<svg class="art art-scene art-scene--code-everywhere" viewBox="0 0 360 190" aria-hidden="true" focusable="false">
+<rect width="360" height="190" fill="#dff6ff"/>
+<circle cx="180" cy="100" r="86" fill="#c9efff" opacity=".65"/>
+<path d="M10 152 C78 60 284 62 350 142" fill="none" stroke="#84cfee" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+${sparkle(16, 26, 0.75, '#ffffff')}
+${sparkle(342, 24, 0.85, Y)}
+${sparkle(124, 164, 0.6, PINK)}
+${sparkle(310, 128, 0.55, '#ffffff')}
+<g transform="translate(26 36) rotate(-6 36 60)">
+<g class="scene-float scene-float--1">
+<rect x="0" y="0" width="72" height="120" rx="17" fill="#ffffff" ${S(5)}/>
+<rect x="8" y="14" width="56" height="82" rx="10" fill="#7dd8ff" ${S(4)}/>
+<circle cx="36" cy="106" r="6" fill="${F}" ${S(3)}/>
+<rect x="24" y="21" width="24" height="6" rx="3" fill="${K}" opacity=".75"/>
+<path d="M36 34 l5 10 11 1.5 -8 7.7 2 11 -10 -5.4 -10 5.4 2 -11 -8 -7.7 11 -1.5 z" fill="#ffe36e" ${SJ(3)}/>
+<circle cx="20" cy="80" r="5" fill="#ff8fb8" ${S(2.5)}/>
+<circle cx="52" cy="80" r="5" fill="#8be3a8" ${S(2.5)}/>
+</g>
+</g>
+<g transform="translate(138 58)">
+<g class="scene-float scene-float--2">
+<path d="M26 12 H78 C94 12 104 26 102 44 L98 58 C95 70 80 72 72 62 L66 54 H38 L32 62 C24 72 9 70 6 58 L2 44 C0 26 10 12 26 12 Z" fill="${PURPLE}" ${SJ(5)}/>
+<rect x="22" y="31" width="22" height="7" rx="3.5" fill="${C}" ${S(3)}/>
+<rect x="29.5" y="23.5" width="7" height="22" rx="3.5" fill="${C}" ${S(3)}/>
+<circle cx="72" cy="29" r="6" fill="${Y}" ${S(3)}/>
+<circle cx="84" cy="40" r="6" fill="${PINK}" ${S(3)}/>

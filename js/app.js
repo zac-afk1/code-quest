@@ -108,6 +108,17 @@ function arcadeBannerHTML(extraClass = '') {
   </a>`;
 }
 
+function lightningBannerHTML() {
+  return `<a class="arcade-banner lightning-banner" href="drill.html" aria-label="Lightning Round: quick quiz. Tap to play!">
+    <span class="arcade-banner__icon" aria-hidden="true">${Art.icon('bolt')}</span>
+    <span class="arcade-banner__text">
+      <span class="arcade-banner__title">Lightning Round</span>
+      <span class="arcade-banner__sub">Quick quiz. Tap to play!</span>
+    </span>
+    <span class="arcade-banner__go" aria-hidden="true">${Art.icon('play')}</span>
+  </a>`;
+}
+
 function renderArcade() {
   currentView = 'arcade';
   const profile = State.getProfile(activeProfileId || '');
@@ -184,6 +195,7 @@ function renderHome() {
         </div>
       </div>
       ${arcadeBannerHTML('arcade-banner--home')}
+      ${lightningBannerHTML()}
       <section class="profiles" aria-labelledby="profiles-title">
         <h2 class="profiles-title" id="profiles-title">Who’s coding today?</h2>
         <div class="profile-list">${cards}</div>

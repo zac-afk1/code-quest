@@ -31,12 +31,13 @@ import * as part11 from './parts/practice-mixed.js';
 import * as part12 from './parts/practice-fixit.js';
 import * as part13 from './parts/world4-more.js';
 import * as part14 from './parts/world3-more.js';
+import * as part15 from './parts/world6-typeit-2.js';
 
 /* Extra lesson content lives in js/parts/*.js so several chats can work at
    the same time without editing this file. A part file exports `lessons`
    (same shape as below). A part lesson whose id matches a lesson
    below replaces it. */
-const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14];
+const PARTS = [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15];
 
 export const WORLDS = [
   {

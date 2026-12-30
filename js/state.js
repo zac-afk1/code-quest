@@ -9,21 +9,24 @@
  *   {
  *     version: 1,
  *     settings: { soundOn, voiceURI },
- *     players: [{ id, name, avatar, color }],
+ *     players: [{ id, name, avatar, color, look: { creature, colour, hat, extra } }],
  *     profiles: { [playerId]: { lessons: {...}, playgrounds: {...} } },
  *     updatedAt
  *   }
- * An older save with only `profiles` (pip and dot, no `players` list) is
- * migrated on load: Pip and Dot are added with their names, avatars and
- * colours, and their progress is kept.
+ * A fresh save has no players. A kid makes the first character in the
+ * creator on the home screen.
+ * A very old save with only `profiles` (no `players` list) is migrated on
+ * load: the old starter players are rebuilt from LEGACY_STARTERS and their
+ * progress is kept.
  */
 
 import {
   CONFIG,
-  DEFAULT_PROFILES,
+  LEGACY_STARTERS,
   decorateProfile,
   getProfileMeta,
   makeProfileId,
+  sanitizeLook,
   sanitizeName,
   sanitizePlayer,
   sanitizePlayerList,
@@ -34,8 +37,9 @@ function makeProfileProgress() {
   return { lessons: {}, playgrounds: {} };
 }
 
-function defaultPlayerList() {
-  return DEFAULT_PROFILES.map((profile) => ({
+/* Only for a very old save that has progress but no player list. */
+function legacyPlayerList() {
+  return LEGACY_STARTERS.map((profile) => ({
     id: profile.id,
     name: profile.name,
     avatar: profile.avatar,
@@ -44,14 +48,11 @@ function defaultPlayerList() {
 }
 
 function makeDefaultSave() {
-  const players = defaultPlayerList();
-  const profiles = {};
-  for (const player of players) profiles[player.id] = makeProfileProgress();
   return {
     version: 1,
     settings: { soundOn: true, voiceURI: '' },
-    players,
-    profiles,
+    players: [],
+    profiles: {},
     updatedAt: null,
   };
 }
@@ -106,8 +107,8 @@ function sanitizeSave(raw) {
 
   const rawProfiles = raw.profiles && typeof raw.profiles === 'object' ? raw.profiles : {};
 
-  /* Older saves have no `players` list. Give them Pip and Dot and keep progress. */
-  clean.players = Array.isArray(raw.players) ? sanitizePlayerList(raw.players) : defaultPlayerList();
+  /* Older saves have no `players` list. Rebuild the old starters and keep progress. */
+  clean.players = Array.isArray(raw.players) ? sanitizePlayerList(raw.players) : legacyPlayerList();
   clean.profiles = {};
   for (const player of clean.players) {
     clean.profiles[player.id] = sanitizeProgress(rawProfiles[player.id]);
@@ -246,14 +247,14 @@ export const State = {
   },
 
   /** Make a new player with empty progress. Returns the saved player or null. */
-  addProfile({ name, avatar, color } = {}) {
+  addProfile({ name, avatar, color, look } = {}) {
     const save = ensureSave();
     const cleanName = sanitizeName(name);
     if (!cleanName) return null;
 
     const usedIds = [...save.players.map((player) => player.id), ...Object.keys(save.profiles)];
     const id = makeProfileId(cleanName, usedIds);
-    const player = sanitizePlayer({ id, name: cleanName, avatar, color }, save.players.length);
+    const player = sanitizePlayer({ id, name: cleanName, avatar, color, look }, save.players.length);
     if (!player) return null;
 
     save.players.push(player);
@@ -263,8 +264,8 @@ export const State = {
     return decorateProfile({ ...player });
   },
 
-  /** Rename a player or change their buddy or colour. Progress stays. */
-  updateProfile(profileId, { name, avatar, color } = {}) {
+  /** Rename a player or change their character look. Progress stays. */
+  updateProfile(profileId, { name, avatar, color, look } = {}) {
     const save = ensureSave();
     const index = findPlayer(save, profileId);
     if (index < 0) return null;
@@ -273,12 +274,23 @@ export const State = {
     const nextName = name === undefined ? current.name : sanitizeName(name);
     if (!nextName) return null;
 
+    const currentLook = sanitizeLook(current.look, { creature: current.avatar, colour: current.color });
+    const mergedLook = sanitizeLook(
+      {
+        ...currentLook,
+        ...(look && typeof look === 'object' ? look : {}),
+        ...(avatar !== undefined ? { creature: avatar } : {}),
+        ...(color !== undefined ? { colour: color } : {}),
+      },
+      currentLook,
+    );
     const next = sanitizePlayer(
       {
         id: current.id,
         name: nextName,
-        avatar: avatar === undefined ? current.avatar : avatar,
-        color: color === undefined ? current.color : color,
+        avatar: mergedLook.creature,
+        color: mergedLook.colour,
+        look: mergedLook,
       },
       index,
     );

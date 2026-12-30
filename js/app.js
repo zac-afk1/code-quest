@@ -4,7 +4,7 @@
  * hash routing (#/home, #/map, #/lesson/<id>), and starting the lesson engine.
  */
 
-import { AVATARS, CONFIG, PROFILE_COLORS, sanitizeName } from './config.js';
+import { CONFIG } from './config.js';
 import { State } from './state.js';
 import {
   LESSONS,
@@ -18,6 +18,8 @@ import {
   getWorldsWithLessons,
 } from './lessons.js';
 import { Art } from './art.js';
+import { Character } from './character.js';
+import { closeCreator, openCreator } from './creator.js';
 import { Sound } from './audio.js';
 import { Speech } from './speech.js';
 import { UI } from './ui.js';
@@ -33,10 +35,6 @@ let currentArcade = null;
 let arcadeReturn = '#/home';
 let activeProfileId = null;
 let resizeTimer = 0;
-let sheetEl = null;
-let sheetState = null;
-let sheetKeyHandler = null;
-let sheetReturnFocus = null;
 
 /* ---------------- Session helpers ---------------- */
 
@@ -82,7 +80,7 @@ function navigate(hash) {
 }
 
 function cleanupView() {
-  closeProfileSheet({ restoreFocus: false });
+  closeCreator({ restoreFocus: false });
   if (currentEngine) {
     currentEngine.destroy();
     currentEngine = null;
@@ -160,7 +158,7 @@ function profileCardHTML(profile, summary, isLast) {
   return `<div class="profile-row">
     <button type="button" class="profile-card profile-card--${escapeAttr(profile.color)}" data-action="pick-profile" data-profile="${profileId}"
       aria-label="Play as ${name}. ${escapeAttr(profile.tagline)}. ${summary.completed} of ${summary.total} quests done, ${summary.stars} stars.">
-      <span class="profile-avatar">${Art.avatar(profile.avatar)}</span>
+      <span class="profile-avatar">${Character.svg(profile.look)}</span>
       <span class="profile-info">
         <span class="profile-name-row">
           <span class="profile-name">${escapeHTML(profile.name)}</span>
@@ -174,16 +172,28 @@ function profileCardHTML(profile, summary, isLast) {
       </span>
       <span class="profile-go" aria-hidden="true">${Art.icon('arrow-right')}</span>
     </button>
-    <button type="button" class="profile-edit" data-action="edit-profile" data-profile="${profileId}" aria-label="Change ${name}’s name or buddy">${Art.icon('pencil')}</button>
+    <button type="button" class="profile-edit" data-action="edit-profile" data-profile="${profileId}" aria-label="Change ${name}’s name or character">${Art.icon('pencil')}</button>
   </div>`;
 }
 
-function addProfileCardHTML() {
-  return `<button type="button" class="profile-add" data-action="add-profile" aria-label="Add a player. Make a new player with your own name and buddy.">
+function addProfileCardHTML(hasPlayers) {
+  if (!hasPlayers) {
+    return `<div class="creator-start">
+      <button type="button" class="creator-start__card" data-action="add-profile" aria-label="Make your character. Pick your buddy, a hat and a colour.">
+        <span class="creator-start__plus" aria-hidden="true">${Art.icon('plus')}</span>
+        <span class="creator-start__info">
+          <span class="creator-start__title">Make your character</span>
+          <span class="creator-start__sub">Pick your buddy, a hat and a colour.</span>
+        </span>
+        <span class="creator-start__go" aria-hidden="true">${Art.icon('arrow-right')}</span>
+      </button>
+    </div>`;
+  }
+  return `<button type="button" class="profile-add" data-action="add-profile" aria-label="Add a player. Make a new character with its own name, buddy and look.">
     <span class="profile-add-plus" aria-hidden="true">${Art.icon('plus')}</span>
     <span class="profile-add-info">
       <span class="profile-add-title">Add a player</span>
-      <span class="profile-add-sub">Pick your name and your buddy</span>
+      <span class="profile-add-sub">New name, new buddy, new look</span>
     </span>
   </button>`;
 }
@@ -191,10 +201,12 @@ function addProfileCardHTML() {
 function renderHome() {
   currentView = 'home';
   const lessonIds = getLessonIds();
-  const cards = State.getProfiles().map((profile) => {
+  const profiles = State.getProfiles();
+  const cards = profiles.map((profile) => {
     const summary = State.getSummary(profile.id, lessonIds);
     return profileCardHTML(profile, summary, activeProfileId === profile.id);
-  }).join('') + addProfileCardHTML();
+  }).join('') + addProfileCardHTML(profiles.length > 0);
+  const heroText = profiles.length ? 'Pick your name and let’s start coding.' : 'Tell me who you are!';
 
   appEl.innerHTML = `<section class="view home-view">
     ${Art.homeBackdrop()}
@@ -213,7 +225,7 @@ function renderHome() {
         <div class="hero-mascot">${Art.mascot()}</div>
         <div class="hero-bubble">
           <span class="hero-bubble__hi">Hi, I’m Bit!</span>
-          <span class="hero-bubble__text">Pick your name and let’s start coding.</span>
+          <span class="hero-bubble__text">${heroText}</span>
         </div>
       </div>
       ${arcadeBannerHTML('arcade-banner--home')}
@@ -229,215 +241,9 @@ function renderHome() {
   window.scrollTo(0, 0);
 }
 
-/* ---------------- Add / change player sheet ---------------- */
+/* ---------------- Creator callbacks ---------------- */
 
-const SHEET_FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-function avatarOptionsHTML(selected) {
-  return AVATARS.map((avatar) => `<button type="button" class="avatar-option" data-sheet-avatar="${escapeAttr(avatar.id)}" aria-pressed="${avatar.id === selected ? 'true' : 'false'}" aria-label="${escapeAttr(avatar.label)}">
-      ${Art.avatar(avatar.id)}
-      <span class="avatar-option-check" aria-hidden="true">${Art.icon('check')}</span>
-    </button>`).join('');
-}
-
-function colorOptionsHTML(selected) {
-  return PROFILE_COLORS.map((color) => `<button type="button" class="color-option color-option--${escapeAttr(color.id)}" data-sheet-color="${escapeAttr(color.id)}" aria-pressed="${color.id === selected ? 'true' : 'false'}" aria-label="${escapeAttr(color.label)}">
-      <span class="color-option-check" aria-hidden="true">${Art.icon('check')}</span>
-    </button>`).join('');
-}
-
-function updateSheetPreview() {
-  if (!sheetEl || !sheetState) return;
-  const preview = sheetEl.querySelector('[data-sheet-preview]');
-  if (preview) preview.innerHTML = Art.avatar(sheetState.avatar);
-  const bubble = sheetEl.querySelector('[data-sheet-bubble]');
-  if (bubble) {
-    const name = sanitizeName(sheetState.name);
-    bubble.textContent = name ? `Hi, I’m ${name}!` : 'Hi! Pick your buddy.';
-  }
-  const stage = sheetEl.querySelector('[data-sheet-stage]');
-  if (stage) stage.className = `sheet-stage sheet-stage--${sheetState.color}`;
-  sheetEl.querySelectorAll('[data-sheet-avatar]').forEach((button) => {
-    button.setAttribute('aria-pressed', button.dataset.sheetAvatar === sheetState.avatar ? 'true' : 'false');
-  });
-  sheetEl.querySelectorAll('[data-sheet-color]').forEach((button) => {
-    button.setAttribute('aria-pressed', button.dataset.sheetColor === sheetState.color ? 'true' : 'false');
-  });
-}
-
-function closeProfileSheet({ restoreFocus = true } = {}) {
-  if (!sheetEl) return;
-  const el = sheetEl;
-  const opener = sheetReturnFocus;
-  sheetEl = null;
-  sheetState = null;
-  sheetReturnFocus = null;
-  if (sheetKeyHandler) {
-    document.removeEventListener('keydown', sheetKeyHandler, true);
-    sheetKeyHandler = null;
-  }
-  document.body.classList.remove('has-sheet');
-  el.classList.remove('is-open');
-  window.setTimeout(() => el.remove(), 220);
-  if (restoreFocus && opener && typeof opener.focus === 'function' && document.contains(opener)) {
-    try { opener.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
-  }
-}
-
-function openProfileSheet(mode, profile = null) {
-  closeProfileSheet({ restoreFocus: false });
-  const editing = mode === 'edit' && Boolean(profile);
-  sheetReturnFocus = document.activeElement;
-  sheetState = {
-    mode: editing ? 'edit' : 'add',
-    id: editing ? profile.id : null,
-    name: editing ? profile.name : '',
-    avatar: editing ? profile.avatar : 'cat',
-    color: editing ? profile.color : 'purple',
-  };
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'sheet-backdrop';
-  backdrop.innerHTML = `<section class="profile-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
-    <header class="sheet-head">
-      <div>
-        <p class="sheet-kicker">${editing ? 'Change player' : 'New player'}</p>
-        <h2 class="sheet-title" id="sheet-title">${editing ? 'Change your player' : 'Make your player'}</h2>
-      </div>
-      <button type="button" class="icon-btn sheet-close" data-sheet-action="close" aria-label="Close">${Art.icon('x')}</button>
-    </header>
-    <form class="sheet-form" data-sheet-form novalidate>
-      <div class="sheet-stage sheet-stage--${escapeAttr(sheetState.color)}" data-sheet-stage>
-        <span class="sheet-preview-avatar" data-sheet-preview aria-hidden="true">${Art.avatar(sheetState.avatar)}</span>
-        <span class="sheet-bubble" data-sheet-bubble>Hi! Pick your buddy.</span>
-      </div>
-      <label class="sheet-label" for="sheet-name">Your name</label>
-      <input class="sheet-name-input" id="sheet-name" name="name" type="text" maxlength="${CONFIG.MAX_NAME_LENGTH}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Type your name" value="${escapeAttr(sheetState.name)}" aria-describedby="sheet-name-hint sheet-error">
-      <p class="sheet-hint" id="sheet-name-hint">Up to ${CONFIG.MAX_NAME_LENGTH} letters.</p>
-      <p class="sheet-label" id="sheet-avatar-label">Pick your buddy</p>
-      <div class="avatar-picker" role="group" aria-labelledby="sheet-avatar-label">${avatarOptionsHTML(sheetState.avatar)}</div>
-      <p class="sheet-label" id="sheet-color-label">Pick your colour</p>
-      <div class="color-picker" role="group" aria-labelledby="sheet-color-label">${colorOptionsHTML(sheetState.color)}</div>
-      <p class="sheet-error" id="sheet-error" data-sheet-error role="alert"></p>
-      <div class="sheet-actions">
-        <button type="button" class="btn btn--ghost sheet-cancel" data-sheet-action="close">Cancel</button>
-        <button type="submit" class="btn btn--primary sheet-save">${Art.icon('check')}<span>Save</span></button>
-      </div>
-    </form>
-  </section>`;
-
-  backdrop.addEventListener('click', handleSheetClick);
-  backdrop.addEventListener('input', handleSheetInput);
-  backdrop.addEventListener('submit', handleSheetSubmit);
-  sheetKeyHandler = (event) => {
-    if (!sheetEl) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeProfileSheet();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const card = sheetEl.querySelector('.profile-sheet');
-    const focusable = Array.from(card.querySelectorAll(SHEET_FOCUSABLE)).filter((item) => item.offsetParent !== null);
-    if (!focusable.length) {
-      event.preventDefault();
-      card.focus();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const current = document.activeElement;
-    if (event.shiftKey && (current === first || !card.contains(current))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (current === last || !card.contains(current))) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-  document.addEventListener('keydown', sheetKeyHandler, true);
-  document.body.appendChild(backdrop);
-  document.body.classList.add('has-sheet');
-  sheetEl = backdrop;
-  updateSheetPreview();
-  window.requestAnimationFrame(() => {
-    if (!sheetEl) return;
-    backdrop.classList.add('is-open');
-    const input = backdrop.querySelector('#sheet-name');
-    if (input) {
-      try { input.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
-      if (editing) {
-        try { input.select(); } catch (error) { /* ignore */ }
-      }
-    }
-  });
-}
-
-function handleSheetClick(event) {
-  if (!sheetEl || !sheetState) return;
-  if (event.target === sheetEl) {
-    closeProfileSheet();
-    return;
-  }
-  if (event.target.closest('[data-sheet-action="close"]')) {
-    Sound.play('click');
-    closeProfileSheet();
-    return;
-  }
-  const avatarButton = event.target.closest('[data-sheet-avatar]');
-  if (avatarButton) {
-    sheetState.avatar = avatarButton.dataset.sheetAvatar;
-    Sound.play('click');
-    updateSheetPreview();
-    return;
-  }
-  const colorButton = event.target.closest('[data-sheet-color]');
-  if (colorButton) {
-    sheetState.color = colorButton.dataset.sheetColor;
-    Sound.play('click');
-    updateSheetPreview();
-  }
-}
-
-function handleSheetInput(event) {
-  if (!sheetEl || !sheetState || !event.target || event.target.id !== 'sheet-name') return;
-  const input = event.target;
-  const short = Array.from(input.value).slice(0, CONFIG.MAX_NAME_LENGTH).join('');
-  if (input.value !== short) input.value = short;
-  sheetState.name = input.value;
-  const errorEl = sheetEl.querySelector('[data-sheet-error]');
-  if (errorEl) errorEl.textContent = '';
-  input.removeAttribute('aria-invalid');
-  updateSheetPreview();
-}
-
-function handleSheetSubmit(event) {
-  if (!sheetEl || !sheetState) return;
-  const form = event.target.closest('[data-sheet-form]');
-  if (!form) return;
-  event.preventDefault();
-  const input = form.querySelector('#sheet-name');
-  const errorEl = form.querySelector('[data-sheet-error]');
-  const name = sanitizeName(input.value);
-
-  if (!name) {
-    errorEl.textContent = 'Type a name first.';
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
-    return;
-  }
-  if (input.value !== name) input.value = name;
-
-  const editing = sheetState.mode === 'edit';
-  const payload = { name, avatar: sheetState.avatar, color: sheetState.color };
-  const saved = editing ? State.updateProfile(sheetState.id, payload) : State.addProfile(payload);
-  if (!saved) {
-    errorEl.textContent = 'That name did not work. Try another one.';
-    input.focus();
-    return;
-  }
-
-  closeProfileSheet({ restoreFocus: false });
+function handleCreatorSaved(saved, editing) {
   Sound.unlock();
   Sound.play('pop');
   if (currentView === 'home') renderHome();
@@ -537,7 +343,11 @@ function drawTrails() {
 function renderMap(profileId) {
   currentView = 'map';
   const profile = State.getProfile(profileId);
-  if (!profile) return;
+  if (!profile) {
+    replaceRoute('#/home');
+    renderHome();
+    return;
+  }
   const lessonIds = getLessonIds();
   const summary = State.getSummary(profileId, lessonIds);
   const worlds = getWorldsWithLessons();
@@ -548,7 +358,7 @@ function renderMap(profileId) {
     <header class="map-topbar">
       <button type="button" class="icon-btn map-back" data-action="back-home" aria-label="Back to home">${Art.icon('chevron-left')}</button>
       <button type="button" class="profile-chip" data-action="switch-profile" aria-label="Switch player. Playing as ${escapeAttr(profile.name)}.">
-        <span class="profile-chip-avatar">${Art.avatar(profile.avatar)}</span>
+        <span class="profile-chip-avatar">${Character.svg(profile.look)}</span>
         <span class="profile-chip-name">${escapeHTML(profile.name)}</span>
         <span class="profile-chip-switch" aria-hidden="true">${Art.icon('users')}</span>
       </button>
@@ -679,12 +489,12 @@ function handleAppClick(event) {
     navigate('#/map');
   } else if (action === 'add-profile') {
     Sound.play('click');
-    openProfileSheet('add');
+    openCreator({ mode: 'add', onSaved: handleCreatorSaved });
   } else if (action === 'edit-profile') {
     const profile = State.getProfile(target.dataset.profile);
     if (!profile) return;
     Sound.play('click');
-    openProfileSheet('edit', profile);
+    openCreator({ mode: 'edit', profile, onSaved: handleCreatorSaved });
   } else if (action === 'back-home' || action === 'switch-profile') {
     Sound.play('click');
     navigate('#/home');

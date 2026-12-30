@@ -446,7 +446,7 @@ export const lessons = [
           winText: 'You did it! Bolt crossed the big park to the star!',
           hint: 'Start with Move. The rock is to the right, not ahead.',
           par: 19,
-          ariaLabel: 'An 8 by 8 grid. Bolt starts in the bottom left corner, facing up. Rocks sit in the left column and on the bottom row near Bolt. Two rocks sit on the right side. One rock is in the top row near the right. The star is in the top right corner.',
+          ariaLabel: 'A 8 by 8 grid. Bolt starts in the bottom left corner, facing up. Rocks sit in the left column and on the bottom row near Bolt. Two rocks sit on the right side. One rock is in the top row near the right. The star is in the top right corner.',
         },
       },
       {
@@ -478,7 +478,7 @@ export const lessons = [
           winText: 'Amazing! You solved the longest winding path!',
           hint: 'Start with Turn left. A rock is right above Bolt.',
           par: 21,
-          ariaLabel: 'An 8 by 8 grid. Bolt starts in the bottom right corner, facing up. A rock is right above Bolt. More rocks wind through the grid in a zigzag. The star is in the top left corner.',
+          ariaLabel: 'A 8 by 8 grid. Bolt starts in the bottom right corner, facing up. A rock is right above Bolt. More rocks wind through the grid in a zigzag. The star is in the top left corner.',
         },
       },
     ],

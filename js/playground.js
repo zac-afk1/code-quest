@@ -16,7 +16,19 @@
  *                 { type:'when-tapped', body: [...] }]
  * Config shape: { id, cols, rows, start:{col,row,facing}, goal:{col,row},
  *                 obstacles?, allowRepeat?, maxRepeat?, maxBlocks?, maxActions?,
- *                 winText?, hint?, ariaLabel?, allowEvents?, maxTaps?, allowIf? }
+ *                 winText?, hint?, par?, ariaLabel?, allowEvents?, maxTaps?, allowIf? }
+ *
+ * Hint + short-code credit:
+ *   hint    A friendly hint string. When it is set, a small "Need a hint?" button
+ *           sits above the block tray. Tap 1 shows the hint in a bubble, tap 2 adds
+ *           one small nudge, tap 3 hides it. After two failed runs the hint also
+ *           opens by itself (same as before).
+ *   par     Optional number of blocks that counts as the best answer. On a win,
+ *           a count at or below `par` shows a "Perfect code!" ribbon. Without
+ *           `par`, the first solve sets the kid's personal best and a later solve
+ *           with fewer blocks shows "New best!". The best count is saved as the
+ *           numeric `best` field in the playground progress record, next to
+ *           `program` and `solved`; old records without `best` still load.
  *
  * If blocks (optional, off by default): when `allowIf` is true, the palette
  * offers one more block, "If blocked, turn". At run time it looks at the cell
@@ -169,7 +181,8 @@ function normalizeConfig(config = {}) {
     maxBlocks: clampInt(config.maxBlocks ?? 24, 4, 40),
     maxActions: clampInt(config.maxActions ?? 80, 10, 200),
     winText: typeof config.winText === 'string' && config.winText ? config.winText : 'You did it! Bolt reached the star!',
-    hint: typeof config.hint === 'string' ? config.hint : '',
+    hint: typeof config.hint === 'string' ? config.hint.trim() : '',
+    par: Number.isFinite(Number(config.par)) && Number(config.par) > 0 ? Math.round(Number(config.par)) : 0,
     ariaLabel: typeof config.ariaLabel === 'string' && config.ariaLabel
       ? config.ariaLabel
       : `A ${cols} by ${rows} grid. Bolt starts at the start marker. Help Bolt reach the star.`,
@@ -289,6 +302,11 @@ function mount(container, config = {}, options = {}) {
   // A loaded program can never exceed the block limit.
   while (countBlocks(program) > cfg.maxBlocks && program.length) program.pop();
   let everSolved = Boolean(saved && saved.solved === true);
+  let bestBlocks = saved && Number.isFinite(Number(saved.best)) && Number(saved.best) > 0
+    ? Math.round(Number(saved.best))
+    : null;
+  let autoHint = false;
+  let hintLevel = 0;
   let activeContainer = 'root';
   let isRunning = false;
   let isListening = false;
@@ -300,6 +318,7 @@ function mount(container, config = {}, options = {}) {
   let seeCode = readSeeCode();
   codePanelCounter += 1;
   const codePanelId = `pg-code-${cfg.id}-${codePanelCounter}`;
+  const hintId = `pg-hint-${cfg.id}-${codePanelCounter}`;
   let bot = { col: cfg.start.col, row: cfg.start.row, facing: FACING[cfg.start.facing] };
   const startBot = { ...bot };
 
@@ -336,6 +355,10 @@ function mount(container, config = {}, options = {}) {
     ? `<button type="button" class="pg-palette-btn pg-tone--pink" data-pg-add="when-tapped" style="${EVENT_TONE}grid-column:1 / -1;flex-direction:row;gap:8px;min-height:50px;padding-top:12px;font-size:0.9rem;" aria-label="Add When tapped block">${Art.icon('bolt')}<span>When tapped</span></button>`
     : '');
 
+  const hintBtnHTML = cfg.hint
+    ? `<div class="pg-hint-row"><button type="button" class="pg-hint-btn" data-pg-action="hint" aria-expanded="false" aria-controls="${hintId}">${Art.icon('bulb')}<span data-pg-hint-label>Need a hint?</span></button></div>`
+    : '';
+
   const tapButtonHTML = cfg.allowEvents
     ? `<button type="button" class="pg-tap-btn" data-pg-action="tap" disabled aria-label="Tap the button. Press Run first." style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;margin-top:9px;padding:10px 14px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(180deg,#ffe27a 0%,#ffc93c 100%);color:var(--ink);font-family:var(--font-round);font-weight:900;font-size:1.12rem;line-height:1.1;box-shadow:0 4px 0 rgba(34,48,79,0.22);cursor:pointer;">${Art.icon('bolt')}<span data-pg-tap-label>Tap the button!</span></button>`
     : '';
@@ -361,9 +384,10 @@ function mount(container, config = {}, options = {}) {
         </div>
       </div>
       ${tapButtonHTML}
+      <div class="pg-win" data-pg-win hidden></div>
     </div>
     <p class="pg-status" data-pg-status role="status" aria-live="polite"></p>
-    <p class="pg-hint" data-pg-hint hidden></p>
+    <div class="pg-hint" id="${hintId}" data-pg-hint role="note" hidden></div>
     <div class="pg-runrow">
       <button type="button" class="btn btn--run pg-run" data-pg-action="run">${Art.icon('play')}<span>Run</span></button>
       <button type="button" class="btn btn--ghost pg-reset" data-pg-action="reset">${Art.icon('reset')}<span>Reset Bolt</span></button>
@@ -373,6 +397,7 @@ function mount(container, config = {}, options = {}) {
         <span class="pg-label">Tap a block to add it</span>
         <span class="pg-target-pill" data-pg-target></span>
       </div>
+      ${hintBtnHTML}
       <div class="pg-palette" role="group" aria-label="Add a code block">${paletteHTML}</div>
     </div>
     <div class="pg-program-wrap">
@@ -398,6 +423,9 @@ function mount(container, config = {}, options = {}) {
   const trailEl = root.querySelector('[data-pg-trail]');
   const statusEl = root.querySelector('[data-pg-status]');
   const hintEl = root.querySelector('[data-pg-hint]');
+  const hintBtnEl = root.querySelector('[data-pg-action="hint"]');
+  const hintBtnLabelEl = root.querySelector('[data-pg-hint-label]');
+  const winEl = root.querySelector('[data-pg-win]');
   const badgeEl = root.querySelector('[data-pg-badge]');
   const targetEl = root.querySelector('[data-pg-target]');
   const programEl = root.querySelector('[data-pg-program]');
@@ -448,17 +476,111 @@ function mount(container, config = {}, options = {}) {
     statusEl.dataset.tone = tone;
   }
 
-  function hideHint() {
-    hintEl.hidden = true;
-    hintEl.textContent = '';
+  /* ---------------- Hint + win credit ---------------- */
+
+  /** One small nudge for the second hint tap. Never lists the answer blocks. */
+  function nudgeText() {
+    if (cfg.allowRepeat) return 'Try a Repeat block to do the same step many times.';
+    if (cfg.allowIf) return 'Look for a place where a rock is in the way. Try the If blocked, turn block.';
+    if (cfg.allowEvents) return 'Try a When tapped block for the steps that run on a tap.';
+    return 'Count the steps one by one. Turn only when Bolt needs a new way to go.';
+  }
+
+  function renderHint() {
+    const visible = Boolean(cfg.hint) && (hintLevel > 0 || autoHint);
+    if (!visible) {
+      hintEl.hidden = true;
+      hintEl.innerHTML = '';
+      return;
+    }
+    const nudge = hintLevel >= 2
+      ? `<span class="pg-hint-nudge" data-pg-hint-nudge>${Art.icon('sparkles')}<span>${escapeAttr(nudgeText())}</span></span>`
+      : '';
+    hintEl.innerHTML = `<span class="pg-hint-top">${Art.icon('bulb')}<span>Hint</span></span>`
+      + `<span class="pg-hint-text" data-pg-hint-text>${escapeAttr(cfg.hint)}</span>${nudge}`;
+    hintEl.hidden = false;
+  }
+
+  function updateHintButton() {
+    if (!hintBtnEl) return;
+    hintBtnEl.classList.toggle('is-open', hintLevel > 0);
+    hintBtnEl.setAttribute('aria-expanded', hintLevel > 0 ? 'true' : 'false');
+    if (hintBtnLabelEl) {
+      hintBtnLabelEl.textContent = hintLevel === 0 ? 'Need a hint?' : hintLevel === 1 ? 'One more nudge' : 'Hide hint';
+    }
+  }
+
+  function bringHintIntoView() {
+    try {
+      hintEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    } catch (error) { /* ignore */ }
+  }
+
+  function handleHintTap() {
+    if (isRunning || isListening) return;
+    hintLevel = hintLevel >= 2 ? 0 : hintLevel + 1;
+    autoHint = false;
     failedRuns = 0;
+    Sound.play('tap');
+    renderHint();
+    updateHintButton();
+    if (hintLevel > 0) bringHintIntoView();
+  }
+
+  /** Close the auto hint after 2 failed runs. A manual hint stays open. */
+  function hideHint() {
+    autoHint = false;
+    failedRuns = 0;
+    renderHint();
   }
 
   function maybeShowHint() {
-    if (failedRuns >= 2 && cfg.hint) {
-      hintEl.textContent = `Hint: ${cfg.hint}`;
-      hintEl.hidden = false;
+    if (failedRuns >= 2 && cfg.hint && hintLevel === 0) {
+      autoHint = true;
+      renderHint();
     }
+  }
+
+  function hideWinPanel() {
+    winEl.hidden = true;
+    winEl.innerHTML = '';
+  }
+
+  function showWinPanel({ used, perfect, newBest }) {
+    const blockWord = used === 1 ? 'block' : 'blocks';
+    let ribbon = '';
+    if (perfect) {
+      const star = `<span class="pg-ribbon-star" aria-hidden="true">${Art.icon('star')}</span>`;
+      ribbon = `<div class="pg-ribbon pg-ribbon--perfect" data-pg-ribbon="perfect">${star}${star}${star}<span>Perfect code!</span></div>`;
+    } else if (newBest) {
+      ribbon = `<div class="pg-ribbon pg-ribbon--best" data-pg-ribbon="new-best">${Art.icon('sparkles')}<span>New best!</span></div>`;
+    }
+    let bestLine = '';
+    if (cfg.par > 0) {
+      if (perfect) bestLine = used < cfg.par
+        ? `Short code goal: ${cfg.par} blocks. You used even fewer!`
+        : `Short code goal: ${cfg.par} blocks. You matched it!`;
+      else bestLine = `Short code goal: ${cfg.par} blocks. Your best: ${bestBlocks} ${bestBlocks === 1 ? 'block' : 'blocks'}.`;
+    } else if (newBest) {
+      bestLine = `Your best: ${bestBlocks} ${bestBlocks === 1 ? 'block' : 'blocks'}.`;
+    } else {
+      bestLine = `Your best: ${bestBlocks} ${bestBlocks === 1 ? 'block' : 'blocks'}. Can you use fewer?`;
+    }
+    winEl.innerHTML = `<div class="pg-win-card">
+      ${ribbon}
+      <p class="pg-win-count">You used <strong>${used}</strong> ${blockWord}.</p>
+      <p class="pg-win-best">${escapeAttr(bestLine)}</p>
+    </div>`;
+    winEl.hidden = false;
+  }
+
+  function cheerForWin({ perfect, newBest }) {
+    if (!perfect && !newBest) return;
+    window.setTimeout(() => {
+      if (destroyed) return;
+      Sound.play(perfect ? 'fanfare' : 'star');
+      Celebrate.sparkles(winEl, { count: perfect ? 14 : 8, originX: 50, originY: 34, spread: 115 });
+    }, 260);
   }
 
   function updateTargetPill() {
@@ -616,10 +738,13 @@ function mount(container, config = {}, options = {}) {
 
   function persist() {
     if (destroyed) return;
-    notifyChange({ program: serializeBlocks(program), solved: everSolved });
+    const data = { program: serializeBlocks(program), solved: everSolved };
+    if (Number.isFinite(bestBlocks)) data.best = bestBlocks;
+    notifyChange(data);
   }
 
   function editedStatus() {
+    hideWinPanel();
     hideHint();
     if (everSolved) setStatus('Press Run to try your new program!', '');
     else setStatus('Press Run when your program is ready!', '');
@@ -707,6 +832,7 @@ function mount(container, config = {}, options = {}) {
     placeBolt({ instant: true });
     clearTrail();
     boltEl.classList.remove('is-bump', 'is-cheer');
+    hideWinPanel();
     Sound.play('click');
     persist();
     setStatus('Program cleared. Tap a block to start again!', '');
@@ -721,6 +847,7 @@ function mount(container, config = {}, options = {}) {
     placeBolt({ instant: true });
     clearTrail();
     boltEl.classList.remove('is-bump', 'is-cheer');
+    hideWinPanel();
     setStatus(everSolved ? 'Back at the start. Press Run to go again!' : 'Back at the start. Press Run when you are ready!', '');
     Sound.play('click');
     updateControls();
@@ -800,11 +927,14 @@ function mount(container, config = {}, options = {}) {
   function finishWin() {
     everSolved = true;
     failedRuns = 0;
+    autoHint = false;
+    hintLevel = 0;
     isRunning = false;
     isListening = false;
     tapActions = [];
     tapCount = 0;
-    hintEl.hidden = true;
+    renderHint();
+    updateHintButton();
     Sound.play('win');
     boltEl.classList.add('is-cheer');
     window.setTimeout(() => boltEl.classList.remove('is-cheer'), 1300);
@@ -814,10 +944,28 @@ function mount(container, config = {}, options = {}) {
       originY: cellY(cfg.goal.row),
       spread: 125,
     });
+    // Short-code credit: block count, par ribbon or personal best.
+    const used = countBlocks(program);
+    const perfect = cfg.par > 0 && used <= cfg.par;
+    let newBest = false;
+    if (bestBlocks === null || used < bestBlocks) {
+      newBest = bestBlocks !== null;
+      bestBlocks = used;
+    }
+    const showNewBest = newBest && !perfect;
+    showWinPanel({ used, perfect, newBest: showNewBest });
     setStatus(cfg.winText, 'success');
     persist();
     updateControls();
-    notifySolved({ firstSolve: true, program: serializeBlocks(program) });
+    cheerForWin({ perfect, newBest: showNewBest });
+    notifySolved({
+      firstSolve: true,
+      program: serializeBlocks(program),
+      blocks: used,
+      perfect,
+      newBest: showNewBest,
+      best: bestBlocks,
+    });
   }
 
   async function handleRun() {
@@ -839,7 +987,10 @@ function mount(container, config = {}, options = {}) {
     }
     const token = ++runToken;
     isRunning = true;
-    hintEl.hidden = true;
+    // Close an open auto hint but keep the failed-run count, so 2 fails still show it.
+    autoHint = false;
+    renderHint();
+    hideWinPanel();
     bot = { ...startBot };
     clearTrail();
     placeBolt({ instant: true });
@@ -985,6 +1136,7 @@ function mount(container, config = {}, options = {}) {
     if (!actionBtn || actionBtn.disabled) return;
     const action = actionBtn.dataset.pgAction;
     if (action === 'toggle-code') toggleCode();
+    else if (action === 'hint') handleHintTap();
     else if (action === 'run') handleRun();
     else if (action === 'reset') resetBolt();
     else if (action === 'clear') clearProgram();

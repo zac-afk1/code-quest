@@ -55,8 +55,50 @@ const BLOCKS = {
   'if-blocked': { label: 'If blocked, turn', icon: 'question', tone: 'teal' },
 };
 const EVENT_TONE = '--tone:#ff5d8f;--tone-soft:#ffe9f1;--tone-deep:#a8204f;';
+const SEE_CODE_KEY = 'codeQuest.seecode.v1';
+const CODE_EMPTY = 'Your code will show here.';
 
 let blockCounter = 0;
+let codePanelCounter = 0;
+
+function readSeeCode() {
+  try {
+    return window.localStorage.getItem(SEE_CODE_KEY) === '1';
+  } catch (error) {
+    return false;
+  }
+}
+
+function writeSeeCode(on) {
+  try {
+    window.localStorage.setItem(SEE_CODE_KEY, on ? '1' : '0');
+  } catch (error) {
+    // Private mode or full storage: the toggle still works this session.
+  }
+}
+
+/** Real code lines for the blocks, one line per block, bodies indented. */
+function codeForBlocks(blocks, depth = 0, lines = []) {
+  if (!Array.isArray(blocks)) return lines;
+  const pad = '  '.repeat(depth);
+  for (const block of blocks) {
+    if (!block) continue;
+    if (block.type === 'move') lines.push(`${pad}move()`);
+    else if (block.type === 'turn-left') lines.push(`${pad}turnLeft()`);
+    else if (block.type === 'turn-right') lines.push(`${pad}turnRight()`);
+    else if (block.type === 'if-blocked') lines.push(`${pad}if blocked { turnRight() }`);
+    else if (block.type === 'repeat') {
+      lines.push(`${pad}repeat (${block.times}) {`);
+      codeForBlocks(block.body, depth + 1, lines);
+      lines.push(`${pad}}`);
+    } else if (block.type === 'when-tapped') {
+      lines.push(`${pad}when tapped {`);
+      codeForBlocks(block.body, depth + 1, lines);
+      lines.push(`${pad}}`);
+    }
+  }
+  return lines;
+}
 
 function makeId() {
   blockCounter += 1;
@@ -255,6 +297,9 @@ function mount(container, config = {}, options = {}) {
   let failedRuns = 0;
   let tapCount = 0;
   let tapActions = [];
+  let seeCode = readSeeCode();
+  codePanelCounter += 1;
+  const codePanelId = `pg-code-${cfg.id}-${codePanelCounter}`;
   let bot = { col: cfg.start.col, row: cfg.start.row, facing: FACING[cfg.start.facing] };
   const startBot = { ...bot };
 
@@ -336,6 +381,12 @@ function mount(container, config = {}, options = {}) {
         <button type="button" class="pg-clear" data-pg-action="clear">${Art.icon('trash')}<span>Clear</span></button>
       </div>
       <div class="pg-program" data-pg-program></div>
+      <button type="button" class="pg-code-toggle" data-pg-action="toggle-code" aria-expanded="false" aria-controls="${codePanelId}">
+        ${Art.icon('code')}<span data-pg-code-toggle>See the code</span>
+      </button>
+      <div class="pg-code" id="${codePanelId}" data-pg-code hidden>
+        <pre class="pg-code-pre"><code data-pg-code-text></code></pre>
+      </div>
     </div>`;
 
   container.innerHTML = '';
@@ -350,6 +401,10 @@ function mount(container, config = {}, options = {}) {
   const badgeEl = root.querySelector('[data-pg-badge]');
   const targetEl = root.querySelector('[data-pg-target]');
   const programEl = root.querySelector('[data-pg-program]');
+  const codeToggleEl = root.querySelector('[data-pg-action="toggle-code"]');
+  const codeToggleLabelEl = root.querySelector('[data-pg-code-toggle]');
+  const codePanelEl = root.querySelector('[data-pg-code]');
+  const codeTextEl = root.querySelector('[data-pg-code-text]');
   const runBtn = root.querySelector('[data-pg-action="run"]');
   const resetBtn = root.querySelector('[data-pg-action="reset"]');
   const clearBtn = root.querySelector('[data-pg-action="clear"]');
@@ -527,6 +582,26 @@ function mount(container, config = {}, options = {}) {
     </div>`;
   }
 
+  function updateCode() {
+    const lines = codeForBlocks(program);
+    const empty = lines.length === 0;
+    codeTextEl.textContent = empty ? CODE_EMPTY : lines.join('\n');
+    codePanelEl.dataset.empty = empty ? 'true' : 'false';
+  }
+
+  function renderCodeToggle() {
+    codeToggleLabelEl.textContent = seeCode ? 'Hide code' : 'See the code';
+    codeToggleEl.setAttribute('aria-expanded', seeCode ? 'true' : 'false');
+    codeToggleEl.classList.toggle('is-on', seeCode);
+    codePanelEl.hidden = !seeCode;
+  }
+
+  function toggleCode() {
+    seeCode = !seeCode;
+    writeSeeCode(seeCode);
+    renderCodeToggle();
+  }
+
   function renderProgram() {
     if (activeContainer !== 'root' && !findBlock(program, activeContainer)) activeContainer = 'root';
     if (!program.length) {
@@ -534,6 +609,7 @@ function mount(container, config = {}, options = {}) {
     } else {
       programEl.innerHTML = program.map((block) => blockHTML(block)).join('') + addHereHTML('root');
     }
+    updateCode();
     updateTargetPill();
     updateControls();
   }
@@ -908,7 +984,8 @@ function mount(container, config = {}, options = {}) {
     const actionBtn = event.target.closest('[data-pg-action]');
     if (!actionBtn || actionBtn.disabled) return;
     const action = actionBtn.dataset.pgAction;
-    if (action === 'run') handleRun();
+    if (action === 'toggle-code') toggleCode();
+    else if (action === 'run') handleRun();
     else if (action === 'reset') resetBolt();
     else if (action === 'clear') clearProgram();
     else if (action === 'tap') handleTap();
@@ -922,6 +999,7 @@ function mount(container, config = {}, options = {}) {
   if (everSolved) setStatus('Star reached! Press Run to watch it again.', 'success');
   else setStatus('Build a path to the star, then press Run.', '');
   renderProgram();
+  renderCodeToggle();
 
   return {
     destroy() {

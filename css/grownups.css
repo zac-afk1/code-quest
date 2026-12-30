@@ -484,6 +484,38 @@
   --child-soft: #e9fbf7;
 }
 
+.child-card--purple {
+  --child-accent: #8467ff;
+  --child-soft: #f1ecff;
+}
+
+.child-card--blue {
+  --child-accent: #3d8bff;
+  --child-soft: #e8f2ff;
+}
+
+.child-card--green {
+  --child-accent: #2fbf7a;
+  --child-soft: #e8fbef;
+}
+
+.child-card--pink {
+  --child-accent: #ff8fb8;
+  --child-soft: #fff0f6;
+}
+
+.panel-empty {
+  margin: 0;
+  padding: 18px 16px;
+  border: 2.5px dashed rgba(34, 48, 79, 0.35);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
 .child-head {
   display: flex;
   align-items: center;
@@ -678,7 +710,9 @@
 
 .child-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -942,6 +976,25 @@
     height: 62px;
   }
 
+  .profile-edit {
+    left: 48px;
+    bottom: 6px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .profile-add-plus {
+    flex-basis: 62px;
+    width: 62px;
+    height: 62px;
+  }
+
+  .sheet-preview-avatar {
+    flex-basis: 72px;
+    width: 72px;
+    height: 72px;
+  }
+
   .profile-go {
     width: 34px;
     height: 34px;
@@ -987,7 +1040,11 @@
   .btn:active:not(:disabled),
   .icon-btn:active,
   .hear-btn:active,
-  .profile-card:active {
+  .profile-card:active,
+  .profile-edit:active,
+  .profile-add:active,
+  .avatar-option[aria-pressed="true"],
+  .color-option[aria-pressed="true"] {
     transform: none;
   }
 }

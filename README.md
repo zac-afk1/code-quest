@@ -22,7 +22,7 @@ Use a server rather than `file://` when testing, because the app uses ES modules
 
 ## What is on the site
 
-- **Home (`index.html`):** two profiles, **Pip** (fox) and **Dot** (robot), with separate progress saved in `localStorage`. A banner links to **Bit’s Arcade**.
+- **Home (`index.html`):** a character creator (name, buddy, body colour, hat, face extra) that saves each kid’s own progress in `localStorage`. A fresh save has no players until a kid makes one. A banner links to **Bit’s Arcade**.
 - **Quest map (`index.html#/map`):** shows the worlds and lessons from `js/lessons.js`. Playable lessons open the lesson engine. Lessons with `status: 'coming-soon'` open a “coming soon” dialog. An arcade banner links to `#/arcade`.
 - **Lesson engine:** progress dots, drawn art, a **Hear it** read-aloud button, quizzes, playground steps, gadget steps, typed-code steps, stars, a celebration overlay, and replay.
 - **Playground (“Bolt’s Code Pad”, `js/playground.js`):** the child taps blocks to build a program, presses Run, and watches Bolt move on a grid. Includes a **See the code** toggle. Programs and solved state are saved per profile.
@@ -169,7 +169,7 @@ Passed to `TypeIt.mount`. Fields:
 | `allowRepeat` | `false` | Set `true` to allow `repeat`/`end` and show those helper keys. (Different from Playground, where Repeat defaults on.) |
 | `starter` | `''` | Starting text in the code box. Ignored when a saved code exists. |
 | `winText` | `'You did it! Bolt reached the star!'` | Success message. |
-| `hint` | `''` | Shown after two failed runs without an edit. |
+| `hint` | `''` | Shown after two failed runs without an edit in between. |
 | `ariaLabel` | auto | Grid description for screen readers; Bolt’s live position is appended. |
 
 Typed-code syntax (`js/typeit.js`, `parseProgram`):
@@ -190,13 +190,13 @@ The main save key is still `codeQuest.save.v1` (owned by `js/state.js`). Several
 
 | Key | Owner | Holds |
 | --- | --- | --- |
-| `codeQuest.save.v1` | `js/state.js` | `{ version: 1, settings: { soundOn, voiceURI }, profiles: { pip, dot: { lessons: { [lessonId]: { completed, stars, plays, lastPlayedAt } }, playgrounds: { [playgroundId]: { program, solved, updatedAt } } } }, updatedAt }`. Settings and lesson/playground progress. |
+| `codeQuest.save.v1` | `js/state.js` | `{ version: 1, settings: { soundOn, voiceURI }, players: [{ id, name, avatar, color, look: { creature, colour, hat, extra } }], profiles: { [playerId]: { lessons: { [lessonId]: { completed, stars, plays, lastPlayedAt } }, playgrounds: { [playgroundId]: { program, solved, updatedAt } } } }, updatedAt }`. Settings, players and lesson/playground progress. `avatar` and `color` mirror `look.creature` and `look.colour`. A very old save with only `profiles` (no `players` list) is migrated to the old starter players on load. |
 | `codeQuest.gadget.v1` | `js/gadget.js` | `{ [profileId]: { [builderId]: { gadget, program: [{ type, times? }], updatedAt } } }`. No version field. |
 | `codeQuest.typeit.v1` | `js/typeit.js` | `{ version: 1, profiles: { [profileId]: { [puzzleId]: { code, solved, updatedAt } } } }`. |
 | `codeQuest.drill.v1` | `js/drill.js` | `{ version: 1, profiles: { pip, dot: { best: { order, loops, events, choices, mixed }, rounds } } }`. Best score (0–8) per skill and total rounds. |
 | `codeQuest.arcade.v1` | `js/arcade.js` | `{ version: 1, players: { pip, dot, guest: { [gameId]: { best, plays, lastPlayedAt } } }, updatedAt }`. Game ids: `path`, `loops`, `events`, `gates`, `coins`. |
 | `codeQuest.seecode.v1` | `js/playground.js` and `js/gadget.js` (shared) | `'1'` or `'0'`: whether the **See the code** panel is open. Not per profile. |
-| `codeQuest.activeProfile` | `js/config.js` (used by `js/app.js`, read by `js/drill.js`) | **sessionStorage.** `'pip'` or `'dot'`, the last picked child on this tab. |
+| `codeQuest.activeProfile` | `js/config.js` (used by `js/app.js`, read by `js/drill.js`) | **sessionStorage.** The id of the last picked player on this tab. |
 | `codeQuest.grownupOk` | `js/config.js` (used by `js/grownups.js`) | **sessionStorage.** `'1'` after a correct gate answer on this tab. |
 
 Main save shape:
@@ -265,7 +265,7 @@ Names: `tap`, `click`, `step`, `turn`, `pop`, `star`, `unlock`, `win`, `fanfare`
 
 ### `Art` (`js/art.js`)
 
-`Art.icon(name, className?)`, `Art.mascot({ className?, wave? })`, `Art.avatar('fox' | 'robot')`, `Art.avatarFox()`, `Art.avatarRobot()`, `Art.bolt()`, `Art.scene(name)`, `Art.homeBackdrop()`, `Art.mapBackdrop()`, `Art.sun()`, `Art.cloud()`. Everything is inline SVG; no image files.
+`Art.icon(name, className?)`, `Art.mascot({ className?, wave? })`, `Art.avatar('fox' | 'robot')` (game sprites only; player faces come from `Character.svg(look)` in `js/character.js`), `Art.avatarFox()`, `Art.avatarRobot()`, `Art.bolt()`, `Art.scene(name)`, `Art.homeBackdrop()`, `Art.mapBackdrop()`, `Art.sun()`, `Art.cloud()`. Everything is inline SVG; no image files.
 
 Existing `Art.scene` names: `code-bubble`, `code-everywhere`, `steps-order`. Unknown names fall back to `code-bubble`. Part files draw their own lesson scenes with `artSvg` instead of adding to `js/art.js`.
 
@@ -310,9 +310,9 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 
 | File | Owns | Notes for editors |
 | --- | --- | --- |
-| `index.html` | App shell for home, map, lessons, and arcade | `#app`, `#modal-root`, `#fx-layer`, meta tags, favicon as inline SVG. Loads `js/arcade.js` and `js/app.js`. Links `style.css`, `gadget.css`, `pc.css`, `arcade.css`, `gamemaker.css`. |
-| `drill.html` | Lightning Round shell | Loads `js/drill.js`. Links `style.css`, `pc.css`, `drill.css`. |
-| `grownups.html` | Grown-up corner shell | Loads `js/grownups.js`. Links `style.css`, `pc.css`. |
+| `index.html` | App shell for home, map, lessons, and arcade | `#app`, `#modal-root`, `#fx-layer`, meta tags, favicon as inline SVG. Loads `js/arcade.js` and `js/app.js`. Links `style.css`, `gadget.css`, `pc.css`, `arcade.css`, `gamemaker.css`, `character.css`. |
+| `drill.html` | Lightning Round shell | Loads `js/drill.js`. Links `style.css`, `pc.css`, `drill.css`, `character.css`. |
+| `grownups.html` | Grown-up corner shell | Loads `js/grownups.js`. Links `style.css`, `pc.css`, `character.css`. |
 | `css/style.css` | Stylesheet entry | Imports `base.css`, `lesson.css`, `grownups.css`, `practice-park.css`, `typeit.css` in that order. Keep HTML linked to this file. |
 | `css/base.css` | Core styles | Design tokens, reset, shared UI, scenery, home, quest map, world themes, modals, lesson engine, playground, grown-up styles, responsive and reduced-motion rules. |
 | `css/lesson.css` | Lesson/playground part | Modals, toast, effects, lesson engine, celebration, playground. |
@@ -324,11 +324,14 @@ Each file has one concern. In a swarm, give each file one owner at a time.
 | `css/arcade.css` | Arcade styles | Arcade banner, room, cards, game frame, five mini games. |
 | `css/drill.css` | Lightning Round styles | Phone first, then tablet/PC. |
 | `css/gamemaker.css` | Game Maker stub | Currently only a comment; no world or code uses it yet. |
-| `js/config.js` | Constants and profiles | App version, storage keys, the two built-in profiles. No DOM code. |
+| `css/character.css` | Character art + creator | Loaded last on every page that shows a player’s face. Character sizing, 8 colour tints, home start card, creator sheet, Lightning Round empty card. |
+| `js/config.js` | Constants and profiles | App version, storage keys, character parts (buddy, colour, hat, face extra), `sanitizeLook`, legacy starter list for old saves. No DOM code. |
+| `js/character.js` | Character art | Draws one character SVG from four parts: `Character.svg(look)`, `Character.head(creature)`. No image files. |
+| `js/creator.js` | Character creator sheet | Live preview, name box, buddy / colour / hat / face extra rows. Saves through `State.addProfile` or `State.updateProfile`. |
 | `js/state.js` | Main save file | Only module for `codeQuest.save.v1`: schema, sanitizing, lesson and playground records, settings, summaries, reset. |
 | `js/lessons.js` | Worlds, base lessons, part merging, lookup helpers, read-aloud rule | Imports the part files and exposes `WORLDS`, `LESSONS`, `getWorld`, `getLesson`, `getLessonNumber`, `getLessonIds`, `getLessonMaxStars`, `getTotalStars`, `getWorldsWithLessons`, `getReadAloudText`. |
 | `js/parts/*.js` | Lesson content by world/topic | Each exports `lessons`. See “Add a lesson”. |
-| `js/app.js` | App router and home/map screens | Hash routes `#/home`, `#/map`, `#/lesson/<id>`, `#/arcade`. Profile pick, trail drawing, coming-soon modal, mounts `LessonEngine` and `Arcade`. |
+| `js/app.js` | App router and home/map screens | Hash routes `#/home`, `#/map`, `#/lesson/<id>`, `#/arcade`. Profile pick, trail drawing, coming-soon modal, opens `js/creator.js`, mounts `LessonEngine` and `Arcade`. |
 | `js/lesson-engine.js` | Lesson player | Runs steps, dots, Hear it, quizzes, mounts Playground / TypeIt / Gadget, star scoring, completion saving, celebration, replay. |
 | `js/playground.js` | Block playground component | Blocks, nested Repeat, When tapped events, If blocked, See the code, Bolt grid runner, hint, save callbacks. |
 | `js/gadget.js` | Gadget builder component | Gadget picker, flat block program, runner, checklist/goal evaluation, See the code, `codeQuest.gadget.v1`. |
